@@ -7,16 +7,51 @@
 if (!defined('ABSPATH'))
     exit;
 
-// 1. Session & Cookie Persistence Setup
+// 1. Lazy Session & Cookie Persistence Setup (avoids PHP session locks & no-cache headers on public browsing)
 function gbh_init_cart_session()
 {
-    if (!session_id() && !headers_sent()) {
-        session_start();
+    if (defined('WP_CLI') && WP_CLI) {
+        return;
+    }
+    if (defined('DOING_CRON') && DOING_CRON) {
+        return;
+    }
+    if (is_admin() && !wp_doing_ajax()) {
+        return;
     }
 
-    // Auto-restore cart from cookie if session is empty
+    $req_uri = isset($_SERVER['REQUEST_URI']) ? strtolower((string) $_SERVER['REQUEST_URI']) : '';
+    $ajax_action = (wp_doing_ajax() && isset($_REQUEST['action'])) ? sanitize_key($_REQUEST['action']) : '';
+    $session_actions = array(
+        'gbh_add_to_cart',
+        'gbh_get_cart',
+        'gbh_update_cart',
+        'gbh_apply_coupon',
+        'gbh_place_order',
+        'gbh_create_razorpay_order',
+        'gbh_process_payment',
+    );
+
+    $is_cart_ajax = in_array($ajax_action, $session_actions, true);
+    $is_cart_route = (
+        strpos($req_uri, '/cart') !== false ||
+        strpos($req_uri, '/checkout') !== false ||
+        strpos($req_uri, '/thank-you') !== false
+    );
+    $has_session_cookie = !empty($_COOKIE[session_name()]);
+
+    if (($is_cart_ajax || $is_cart_route || $has_session_cookie) && !session_id() && !headers_sent()) {
+        if (!$is_cart_ajax && !$is_cart_route && PHP_VERSION_ID >= 70000) {
+            // Read-only session access on normal browsing prevents concurrent request locks
+            @session_start(array('read_and_close' => true));
+        } else {
+            @session_start();
+        }
+    }
+
+    // Restore cart from cookie into memory if session is empty (works even without session_start)
     if (!isset($_SESSION['gbh_cart']) || empty($_SESSION['gbh_cart'])) {
-        if (isset($_COOKIE['gbh_cart_cookie']) && !empty($_COOKIE['gbh_cart_cookie'])) {
+        if (!empty($_COOKIE['gbh_cart_cookie'])) {
             $cookie_data = json_decode(stripslashes($_COOKIE['gbh_cart_cookie']), true);
             if (is_array($cookie_data)) {
                 $_SESSION['gbh_cart'] = $cookie_data;
@@ -29,6 +64,9 @@ add_action('init', 'gbh_init_cart_session', 1);
 // Helper to save cart to session + cookie
 function gbh_save_cart($cart_data)
 {
+    if (!session_id() && !headers_sent()) {
+        @session_start();
+    }
     $_SESSION['gbh_cart'] = $cart_data;
     if (!headers_sent()) {
         setcookie('gbh_cart_cookie', json_encode($cart_data), time() + (86400 * 30), '/');
@@ -118,25 +156,25 @@ function gbh_get_cart_data()
         if (!$title)
             continue;
 
-        // Fetch price with fallback
+        // Fetch price cleanly (post_meta first to avoid ACF overhead)
         $price = get_post_meta($product_id, 'product_offer_price', true);
+        if (!$price) {
+            $price = get_post_meta($product_id, '_sale_price', true);
+        }
         if (!$price && function_exists('get_field')) {
             $price = get_field('product_offer_price', $product_id);
         }
         if (!$price) {
-            $price = get_post_meta($product_id, '_sale_price', true);
-        }
-        if (!$price) {
             $price = get_post_meta($product_id, 'product_price', true);
-        }
-        if (!$price && function_exists('get_field')) {
-            $price = get_field('product_price', $product_id);
         }
         if (!$price) {
             $price = get_post_meta($product_id, '_regular_price', true);
         }
         if (!$price) {
             $price = get_post_meta($product_id, '_price', true);
+        }
+        if (!$price && function_exists('get_field')) {
+            $price = get_field('product_price', $product_id);
         }
 
         $price = floatval(preg_replace('/[^0-9.]/', '', strval($price)));
@@ -342,6 +380,264 @@ function gbh_ajax_check_pincode()
 }
 add_action('wp_ajax_gbh_check_pincode', 'gbh_ajax_check_pincode');
 add_action('wp_ajax_nopriv_gbh_check_pincode', 'gbh_ajax_check_pincode');
+
+/**
+ * Shared Helper: Render Single Product Card HTML (used by archive-product.php & AJAX catalog)
+ */
+function gbh_render_product_card($p_id)
+{
+    $title = get_the_title($p_id);
+
+    $price = get_post_meta($p_id, 'product_price', true);
+    if ($price === '') $price = get_post_meta($p_id, '_regular_price', true);
+    if ($price === '') $price = get_post_meta($p_id, '_price', true);
+    if ($price === '' && function_exists('get_field')) $price = get_field('product_price', $p_id);
+
+    $offer_price = get_post_meta($p_id, 'product_offer_price', true);
+    if ($offer_price === '') $offer_price = get_post_meta($p_id, '_sale_price', true);
+    if ($offer_price === '' && function_exists('get_field')) $offer_price = get_field('product_offer_price', $p_id);
+
+    $discount_label = get_post_meta($p_id, 'discount_label', true);
+    if (!$discount_label && function_exists('get_field')) $discount_label = get_field('discount_label', $p_id);
+
+    if (function_exists('gbh_get_product_main_image_url')) {
+        $image_url = gbh_get_product_main_image_url($p_id, 'gbh-card');
+    } else {
+        $image_url = get_the_post_thumbnail_url($p_id, 'gbh-card') ?: get_post_meta($p_id, 'product_image', true);
+    }
+
+    $image_alt = get_post_meta($p_id, 'product_image_alt', true) ?: $title;
+    $raw_excerpt = get_the_excerpt($p_id);
+    $card_desc = function_exists('gbh_clean_text_snippet')
+        ? gbh_clean_text_snippet($raw_excerpt, 35)
+        : wp_trim_words($raw_excerpt, 35, '...');
+    $has_discount = ($offer_price !== '' && (!$price || floatval($offer_price) < floatval($price)));
+
+    $terms = get_the_terms($p_id, 'product_cat');
+    $cat_tokens = array();
+    $display_cat_name = 'Gardening';
+    $is_jaipur_only = false;
+
+    if ($terms && !is_wp_error($terms)) {
+        $display_cat_name = $terms[0]->name;
+        foreach ($terms as $t) {
+            $cat_tokens[] = strtolower($t->name);
+            $cat_tokens[] = strtolower($t->slug);
+            if ($t->slug === 'saplings' || strtolower($t->name) === 'saplings') {
+                $is_jaipur_only = true;
+            }
+            if ($t->parent) {
+                $parent_term = get_term($t->parent, 'product_cat');
+                if ($parent_term && !is_wp_error($parent_term)) {
+                    $cat_tokens[] = strtolower($parent_term->name);
+                    $cat_tokens[] = strtolower($parent_term->slug);
+                    if ($parent_term->slug === 'saplings') {
+                        $is_jaipur_only = true;
+                    }
+                }
+            }
+        }
+    }
+    $cat_filter_attr = implode(' ', array_unique($cat_tokens));
+    $display_price = $has_discount ? $offer_price : ($price !== '' ? $price : $offer_price);
+    $permalink = get_permalink($p_id);
+    ?>
+    <div class="product-card" data-product-id="<?php echo esc_attr($p_id); ?>"
+         data-is-sapling="<?php echo $is_jaipur_only ? '1' : '0'; ?>"
+         data-category="<?php echo esc_attr($cat_filter_attr); ?>"
+         data-title="<?php echo esc_attr(strtolower($title)); ?>"
+         data-price="<?php echo esc_attr($display_price !== '' ? $display_price : 0); ?>"
+         data-date="<?php echo get_the_time('U', $p_id); ?>" data-permalink="<?php echo esc_url($permalink); ?>">
+
+        <div class="product-img">
+            <a href="<?php echo esc_url($permalink); ?>" class="product-img-link">
+                <?php if ($image_url): ?>
+                    <img src="<?php echo esc_url($image_url); ?>" alt="<?php echo esc_attr($image_alt); ?>" loading="lazy" decoding="async">
+                <?php else: ?>
+                    <div style="width:100%; height:100%; background:#f4f4f4; display:flex; align-items:center; justify-content:center; font-size:3rem;">🌱</div>
+                <?php endif; ?>
+            </a>
+            <?php if ($discount_label): ?>
+                <span class="badge-hot"><?php echo esc_html($discount_label); ?></span>
+            <?php elseif ($is_jaipur_only): ?>
+                <span class="badge-jaipur">Jaipur Only</span>
+            <?php endif; ?>
+        </div>
+
+        <div class="product-body">
+            <div class="product-category"><?php echo esc_html($display_cat_name); ?></div>
+            <div class="product-name">
+                <h2><a href="<?php echo esc_url($permalink); ?>"><?php echo esc_html($title); ?></a></h2>
+            </div>
+            <?php if ($card_desc): ?>
+                <div class="product-desc"><?php echo esc_html($card_desc); ?></div>
+            <?php endif; ?>
+
+            <div class="product-footer">
+                <?php if ($display_price !== ''): ?>
+                    <div class="product-price">
+                        ₹<?php echo esc_html($display_price); ?>
+                        <?php if ($has_discount && $price !== ''): ?><del>₹<?php echo esc_html($price); ?></del><?php endif; ?>
+                    </div>
+                    <button class="add-btn" data-product-id="<?php echo esc_attr($p_id); ?>" data-is-sapling="<?php echo $is_jaipur_only ? '1' : '0'; ?>">
+                        Add to bag
+                    </button>
+                <?php else: ?>
+                    <div class="product-price"></div>
+                    <a href="<?php echo esc_url($permalink); ?>" class="add-btn" style="text-decoration:none;">View Details</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <?php
+}
+
+/**
+ * Shared Helper: Server-Paginated Shop Product Query (24 products per page)
+ */
+function gbh_query_shop_products($params = array())
+{
+    $category = isset($params['category']) ? strtolower(sanitize_text_field($params['category'])) : '';
+    $search   = isset($params['search']) ? sanitize_text_field($params['search']) : '';
+    $sort     = isset($params['sort']) ? sanitize_key($params['sort']) : 'newest';
+    $paged    = isset($params['paged']) ? max(1, intval($params['paged'])) : 1;
+    $per_page = isset($params['per_page']) ? max(1, intval($params['per_page'])) : 24;
+
+    $args = array(
+        'post_type'              => 'product',
+        'post_status'            => 'publish',
+        'posts_per_page'         => $per_page,
+        'paged'                  => $paged,
+        'orderby'                => 'date',
+        'order'                  => 'DESC',
+        'update_post_meta_cache' => true,
+        'update_post_term_cache' => true,
+    );
+
+    if ($category !== '' && $category !== 'all') {
+        $args['tax_query'] = array(
+            array(
+                'taxonomy'         => 'product_cat',
+                'field'            => 'slug',
+                'terms'            => $category,
+                'include_children' => true,
+            ),
+        );
+    }
+
+    if ($search !== '') {
+        $args['s'] = $search;
+    }
+
+    $price_sort_filter = null;
+    if ($sort === 'low-high' || $sort === 'high-low') {
+        $dir = ($sort === 'low-high') ? 'ASC' : 'DESC';
+        $fallback_high = ($sort === 'low-high') ? 9999999 : 0;
+        $price_sort_filter = function ($clauses) use ($dir, $fallback_high) {
+            global $wpdb;
+            $clauses['join'] .= " LEFT JOIN {$wpdb->postmeta} AS gbh_pm_offer ON ({$wpdb->posts}.ID = gbh_pm_offer.post_id AND gbh_pm_offer.meta_key = 'product_offer_price') ";
+            $clauses['join'] .= " LEFT JOIN {$wpdb->postmeta} AS gbh_pm_reg ON ({$wpdb->posts}.ID = gbh_pm_reg.post_id AND gbh_pm_reg.meta_key = 'product_price') ";
+            $clauses['groupby'] = "{$wpdb->posts}.ID";
+            $clauses['orderby'] = "COALESCE(NULLIF(CAST(gbh_pm_offer.meta_value AS DECIMAL(10,2)), 0), NULLIF(CAST(gbh_pm_reg.meta_value AS DECIMAL(10,2)), 0), {$fallback_high}) {$dir}, {$wpdb->posts}.post_date DESC";
+            return $clauses;
+        };
+        add_filter('posts_clauses', $price_sort_filter);
+    }
+
+    $query = new WP_Query($args);
+
+    if ($price_sort_filter) {
+        remove_filter('posts_clauses', $price_sort_filter);
+    }
+
+    return $query;
+}
+
+/**
+ * Shared Helper: Render Clean Shop Pagination Buttons
+ */
+function gbh_render_shop_pagination($query, $paged = 1)
+{
+    $total_pages = isset($query->max_num_pages) ? intval($query->max_num_pages) : 1;
+    if ($total_pages <= 1) {
+        return '';
+    }
+
+    ob_start();
+    echo '<nav class="gbh-pagination" aria-label="Shop Pagination">';
+    if ($paged > 1) {
+        echo '<button type="button" class="page-btn page-prev" data-page="' . esc_attr($paged - 1) . '">← Previous</button>';
+    }
+
+    $window = 2;
+    for ($i = 1; $i <= $total_pages; $i++) {
+        if ($i === 1 || $i === $total_pages || ($i >= $paged - $window && $i <= $paged + $window)) {
+            $active_cls = ($i === $paged) ? ' active' : '';
+            echo '<button type="button" class="page-btn' . $active_cls . '" data-page="' . esc_attr($i) . '">' . esc_html($i) . '</button>';
+        } elseif ($i === $paged - $window - 1 || $i === $paged + $window + 1) {
+            echo '<span class="page-ellipsis">…</span>';
+        }
+    }
+
+    if ($paged < $total_pages) {
+        echo '<button type="button" class="page-btn page-next" data-page="' . esc_attr($paged + 1) . '">Next →</button>';
+    }
+    echo '</nav>';
+    return ob_get_clean();
+}
+
+/**
+ * AJAX: Paginated & Filtered Shop Catalog
+ */
+function gbh_ajax_shop_catalog()
+{
+    $category = isset($_POST['category']) ? sanitize_text_field(wp_unslash($_POST['category'])) : 'all';
+    $search   = isset($_POST['search']) ? sanitize_text_field(wp_unslash($_POST['search'])) : '';
+    $sort     = isset($_POST['sort']) ? sanitize_key($_POST['sort']) : 'newest';
+    $paged    = isset($_POST['paged']) ? max(1, intval($_POST['paged'])) : 1;
+
+    $query = gbh_query_shop_products(array(
+        'category' => $category,
+        'search'   => $search,
+        'sort'     => $sort,
+        'paged'    => $paged,
+        'per_page' => 24,
+    ));
+
+    ob_start();
+    if ($query->have_posts()) {
+        while ($query->have_posts()) {
+            $query->the_post();
+            gbh_render_product_card(get_the_ID());
+        }
+        wp_reset_postdata();
+    } else {
+        echo '<div id="no-products-msg" style="grid-column: 1/-1; text-align: center; padding: 48px 20px; background: #faf8f5; border-radius: 8px; border: 1px dashed rgba(44,26,14,0.15);">'
+           . '<p style="font-size: 1.15rem; color: #432818; margin-bottom: 8px; font-weight: 500;">No products match this selection.</p>'
+           . '<p style="font-size: 0.9rem; color: #7a6050; margin-bottom: 20px;">Explore all gardening essentials or search for other items.</p>'
+           . '<button type="button" class="reset-filter-btn" style="background:#2d6a4f; color:#fff; border:none; padding:10px 22px; border-radius:4px; font-size:0.88rem; font-weight:600; cursor:pointer;">View All Products</button>'
+           . '</div>';
+    }
+    $html = ob_get_clean();
+
+    $total = intval($query->found_posts);
+    $showing_from = $total > 0 ? (($paged - 1) * 24) + 1 : 0;
+    $showing_to   = min($total, $paged * 24);
+    $results_text = $total > 0
+        ? "Showing {$showing_from}–{$showing_to} of {$total} product" . ($total === 1 ? '' : 's')
+        : 'Found 0 products';
+
+    wp_send_json_success(array(
+        'html'         => $html,
+        'pagination'   => gbh_render_shop_pagination($query, $paged),
+        'results_text' => $results_text,
+        'total'        => $total,
+        'paged'        => $paged,
+        'max_pages'    => intval($query->max_num_pages),
+    ));
+}
+add_action('wp_ajax_gbh_shop_catalog', 'gbh_ajax_shop_catalog');
+add_action('wp_ajax_nopriv_gbh_shop_catalog', 'gbh_ajax_shop_catalog');
 
 // 8. AJAX: Product Catalog Filtering
 function gbh_ajax_filter_products()

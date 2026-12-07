@@ -33,27 +33,60 @@
             <input type="checkbox" id="mobile-filter-toggle" class="filter-toggle-checkbox" style="display: none;">
             <label for="mobile-filter-toggle" class="mobile-filter-summary">Filter & Sort Options</label>
             <div class="mobile-filter-content">
+              <?php
+              $current_tax_slug = '';
+              if (is_tax('product_cat')) {
+                $queried_term = get_queried_object();
+                if ($queried_term && !empty($queried_term->slug)) {
+                  $current_tax_slug = strtolower($queried_term->slug);
+                }
+              } elseif (!empty($_GET['category'])) {
+                $current_tax_slug = strtolower(sanitize_text_field(wp_unslash($_GET['category'])));
+              }
+
+              $search_term = isset($_GET['search']) ? sanitize_text_field(wp_unslash($_GET['search'])) : (isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '');
+              $sort_by = isset($_GET['sort']) ? sanitize_key($_GET['sort']) : 'newest';
+              $sort_labels = array(
+                'newest'   => 'Newest First',
+                'low-high' => 'Price: Low to High',
+                'high-low' => 'Price: High to Low',
+              );
+              $active_sort_label = isset($sort_labels[$sort_by]) ? $sort_labels[$sort_by] : 'Newest First';
+              $paged = max(1, intval(get_query_var('paged')), intval(get_query_var('page')), isset($_GET['paged']) ? intval($_GET['paged']) : 1);
+
+              $products_query = function_exists('gbh_query_shop_products')
+                ? gbh_query_shop_products(array(
+                    'category' => $current_tax_slug,
+                    'search'   => $search_term,
+                    'sort'     => $sort_by,
+                    'paged'    => $paged,
+                    'per_page' => 24,
+                  ))
+                : new WP_Query(array(
+                    'post_type'      => 'product',
+                    'post_status'    => 'publish',
+                    'posts_per_page' => 24,
+                    'paged'          => $paged,
+                  ));
+
+              $total_found = intval($products_query->found_posts);
+              $show_from = $total_found > 0 ? (($paged - 1) * 24) + 1 : 0;
+              $show_to = min($total_found, $paged * 24);
+              $results_summary = $total_found > 0
+                ? "Showing {$show_from}–{$show_to} of {$total_found} product" . ($total_found === 1 ? '' : 's')
+                : 'Found 0 products';
+              ?>
               <div class="search">
                 <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input placeholder="Search products..." type="text" name="search-products" id="search-products">
+                <input placeholder="Search products..." type="text" name="search-products" id="search-products" value="<?php echo esc_attr($search_term); ?>">
               </div>
 
               <h4>Categories</h4>
               <div class="filter-container">
                 <?php
-                $current_tax_slug = '';
-                if (is_tax('product_cat')) {
-                  $queried_term = get_queried_object();
-                  if ($queried_term && !empty($queried_term->slug)) {
-                    $current_tax_slug = strtolower($queried_term->slug);
-                  }
-                } elseif (!empty($_GET['category'])) {
-                  $current_tax_slug = strtolower(sanitize_text_field($_GET['category']));
-                }
-
                 $tree = function_exists('gbh_get_client_category_tree') ? gbh_get_client_category_tree() : array();
                 $is_all_active = empty($current_tax_slug) || $current_tax_slug === 'all';
                 ?>
@@ -100,11 +133,11 @@
         <!-- Product Grid Area -->
         <div>
           <div class="shop-toolbar filter-sortby">
-            <span class="results">Showing all products</span>
+            <span class="results"><?php echo esc_html($results_summary); ?></span>
 
             <div style="position: relative;">
               <p class="sort-by-heading" style="margin:0; cursor:pointer;">
-                <span class="sort-by">Sort By: <span id="sort-by">Newest First</span></span>
+                <span class="sort-by">Sort By: <span id="sort-by"><?php echo esc_html($active_sort_label); ?></span></span>
                 <span class="svg-arrow">
                   <svg width="13" height="13" class="drop-down" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24" stroke="currentColor">
@@ -121,138 +154,34 @@
           </div>
 
           <div class="loading" id="product-loader" style="display:none; padding: 40px; text-align: center;">
-            Loading...
+            Loading products...
           </div>
 
           <div class="product-grid" id="gbh-product-grid">
             <?php
-            $paged = (get_query_var('paged')) ? get_query_var('paged') : ((get_query_var('page')) ? get_query_var('page') : 1);
-            $product_args = array(
-              'post_type' => 'product',
-              'posts_per_page' => -1,
-              'orderby' => 'date',
-              'order' => 'DESC',
-              'paged' => $paged,
-            );
-            $products_query = new WP_Query($product_args);
-
             if ($products_query->have_posts()):
               while ($products_query->have_posts()):
                 $products_query->the_post();
-                $p_id = get_the_ID();
-                $title = get_field('product_title') ?: get_the_title();
-                $price = get_field('product_price') ?: get_post_meta($p_id, 'product_price', true);
-                if (!$price)
-                  $price = get_post_meta($p_id, '_regular_price', true);
-                if (!$price)
-                  $price = get_post_meta($p_id, '_price', true);
-
-                $offer_price = get_field('product_offer_price') ?: get_post_meta($p_id, 'product_offer_price', true);
-                if (!$offer_price)
-                  $offer_price = get_post_meta($p_id, '_sale_price', true);
-                $discount_label = get_field('discount_label') ?: get_post_meta($p_id, 'discount_label', true);
-                if (function_exists('gbh_get_product_main_image_url')) {
-                  $image_url = gbh_get_product_main_image_url($p_id, 'large');
-                } else {
-                  $image_url = get_field('product_image') ?: get_the_post_thumbnail_url($p_id, 'large');
-                  if (!$image_url)
-                    $image_url = get_post_meta($p_id, 'product_image', true);
+                if (function_exists('gbh_render_product_card')) {
+                  gbh_render_product_card(get_the_ID());
                 }
-                $image_alt = get_field('product_image_alt') ?: get_the_title();
-                $card_desc = function_exists('gbh_clean_text_snippet')
-                  ? gbh_clean_text_snippet(get_the_excerpt(), 35)
-                  : wp_trim_words(get_the_excerpt(), 35, '...');
-                $has_discount = ($offer_price && (!$price || floatval($offer_price) < floatval($price)));
-
-                $terms = get_the_terms($p_id, 'product_cat');
-                $cat_tokens = array();
-                $display_cat_name = 'Gardening';
-                $is_jaipur_only = false;
-
-                if ($terms && !is_wp_error($terms)) {
-                  $display_cat_name = $terms[0]->name;
-                  foreach ($terms as $t) {
-                    $cat_tokens[] = strtolower($t->name);
-                    $cat_tokens[] = strtolower($t->slug);
-                    if ($t->slug === 'saplings' || strtolower($t->name) === 'saplings') {
-                      $is_jaipur_only = true;
-                    }
-                    if ($t->parent) {
-                      $parent_term = get_term($t->parent, 'product_cat');
-                      if ($parent_term && !is_wp_error($parent_term)) {
-                        $cat_tokens[] = strtolower($parent_term->name);
-                        $cat_tokens[] = strtolower($parent_term->slug);
-                        if ($parent_term->slug === 'saplings') {
-                          $is_jaipur_only = true;
-                        }
-                      }
-                    }
-                  }
-                }
-                $cat_filter_attr = implode(' ', array_unique($cat_tokens));
-                ?>
-
-                    <div class="product-card" data-product-id="<?php echo esc_attr($p_id); ?>"
-                      data-is-sapling="<?php echo $is_jaipur_only ? '1' : '0'; ?>"
-                      data-category="<?php echo esc_attr($cat_filter_attr); ?>"
-                      data-title="<?php echo esc_attr(strtolower($title)); ?>"
-                      data-price="<?php echo esc_attr($has_discount ? $offer_price : ($price ? $price : ($offer_price ? $offer_price : 0))); ?>"
-                      data-date="<?php echo get_the_time('U', $p_id); ?>" data-permalink="<?php the_permalink(); ?>">
-
-                      <div class="product-img">
-                        <a href="<?php the_permalink(); ?>" class="product-img-link">
-                          <?php if ($image_url): ?>
-                              <img src="<?php echo esc_url($image_url); ?>" alt="<?php echo esc_attr($image_alt); ?>">
-                          <?php else: ?>
-                              <div
-                                style="width:100%; height:100%; background:#f4f4f4; display:flex; align-items:center; justify-content:center; font-size:3rem;">
-                                🌱</div>
-                          <?php endif; ?>
-                        </a>
-                        <?php if ($discount_label): ?>
-                            <span class="badge-hot"><?php echo esc_html($discount_label); ?></span>
-                        <?php elseif ($is_jaipur_only): ?>
-                            <span class="badge-jaipur">Jaipur Only</span>
-                        <?php endif; ?>
-                      </div>
-
-                      <div class="product-body">
-                        <div class="product-category"><?php echo esc_html($display_cat_name); ?></div>
-                        <div class="product-name">
-                          <h2><a href="<?php the_permalink(); ?>"><?php echo esc_html($title); ?></a></h2>
-                        </div>
-                        <?php if ($card_desc): ?>
-                            <div class="product-desc">
-                              <?php echo esc_html($card_desc); ?>
-                            </div>
-                        <?php endif; ?>
-
-                        <?php $display_price = $has_discount ? $offer_price : ($price !== '' ? $price : $offer_price); ?>
-                        <div class="product-footer">
-                          <?php if ($display_price !== ''): ?>
-                              <div class="product-price">
-                                ₹<?php echo esc_html($display_price); ?>
-                                <?php if ($has_discount && $price): ?><del>₹<?php echo esc_html($price); ?></del><?php endif; ?>
-                              </div>
-
-                              <button class="add-btn" data-product-id="<?php echo esc_attr($p_id); ?>"
-                                data-is-sapling="<?php echo $is_jaipur_only ? '1' : '0'; ?>">
-                                Add to bag
-                              </button>
-                          <?php else: ?>
-                              <div class="product-price"></div>
-                              <a href="<?php the_permalink(); ?>" class="add-btn" style="text-decoration:none;">View Details</a>
-                          <?php endif; ?>
-                        </div>
-                      </div>
-                    </div>
-
-                <?php endwhile;
-              wp_reset_postdata(); ?>
-
-            <?php else: ?>
-                <p>No products found in our garden today.</p>
+              endwhile;
+              wp_reset_postdata();
+            else: ?>
+              <div id="no-products-msg" style="grid-column: 1/-1; text-align: center; padding: 48px 20px; background: #faf8f5; border-radius: 8px; border: 1px dashed rgba(44,26,14,0.15);">
+                <p style="font-size: 1.15rem; color: #432818; margin-bottom: 8px; font-weight: 500;">No products match this selection.</p>
+                <p style="font-size: 0.9rem; color: #7a6050; margin-bottom: 20px;">Explore all gardening essentials or search for other items.</p>
+                <button type="button" class="reset-filter-btn" style="background:#2d6a4f; color:#fff; border:none; padding:10px 22px; border-radius:4px; font-size:0.88rem; font-weight:600; cursor:pointer;">View All Products</button>
+              </div>
             <?php endif; ?>
+          </div>
+
+          <div id="gbh-shop-pagination">
+            <?php
+            if (function_exists('gbh_render_shop_pagination')) {
+              echo gbh_render_shop_pagination($products_query, $paged);
+            }
+            ?>
           </div>
         </div>
       </div>

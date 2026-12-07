@@ -110,8 +110,13 @@
             <p>No reels found.</p>
         <?php endif; ?>
       </div>
-      <div style="text-align:center;margin-top:48px;">
-        <button class="btn-primary" id="load-more-reels">Load More Reels</button>
+      <div class="pagination-wrapper" style="text-align:center;margin-top:48px;">
+        <?php
+        echo paginate_links(array(
+          'prev_text' => '← Previous',
+          'next_text' => 'Next →',
+        ));
+        ?>
       </div>
     </section>
 

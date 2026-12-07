@@ -75,7 +75,7 @@ function gbh_sync_acf_product_field_group_to_db()
         }
     }
 }
-add_action('init', 'gbh_sync_acf_product_field_group_to_db', 20);
+// Run ACF DB sync only inside WP Admin so frontend visits stay fast
 add_action('admin_init', 'gbh_sync_acf_product_field_group_to_db');
 
 /**

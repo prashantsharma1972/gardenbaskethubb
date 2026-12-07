@@ -48,6 +48,18 @@ function add_image_insert_override($size)
 }
 add_action("intermediate_image_sizes_advanced", "add_image_insert_override");
 
+remove_action('wp_head', 'wp_generator');
+
+// Block author-enumeration scans (?author=1) for unauthenticated users
+function gbh_block_author_enum()
+{
+    if (!is_admin() && !is_user_logged_in() && (is_author() || (isset($_GET['author']) && is_numeric($_GET['author'])))) {
+        wp_redirect(home_url('/'), 301);
+        exit;
+    }
+}
+add_action('template_redirect', 'gbh_block_author_enum');
+
 // Block sensitive user enumeration endpoints for public unauthenticated requests only
 function allow_specific_rest_api_endpoints($endpoints)
 {
@@ -74,17 +86,17 @@ add_action('template_redirect', 'disable_search_redirect');
 /* ============================================================
    2. API & CREDENTIALS CONFIGURATION
    ============================================================ */
-// Razorpay Credentials (Plug keys directly here when received)
+// Razorpay Credentials (Loaded safely from wp-config.php or WP Options)
 if (!defined('GBH_RAZORPAY_KEY_ID'))
-    define('GBH_RAZORPAY_KEY_ID', get_option('gbh_razorpay_key_id', 'rzp_live_TZ3GSyRbtoKVyU'));
+    define('GBH_RAZORPAY_KEY_ID', get_option('gbh_razorpay_key_id', ''));
 if (!defined('GBH_RAZORPAY_KEY_SECRET'))
-    define('GBH_RAZORPAY_KEY_SECRET', get_option('gbh_razorpay_key_secret', 'CI3pKXUu9mFRU84u4rTl6i9N'));
+    define('GBH_RAZORPAY_KEY_SECRET', get_option('gbh_razorpay_key_secret', ''));
 
-// Shiprocket Credentials
+// Shiprocket Credentials (Loaded safely from wp-config.php or WP Options)
 if (!defined('GBH_SHIPROCKET_EMAIL'))
-    define('GBH_SHIPROCKET_EMAIL', get_option('gbh_shiprocket_email', 'prashant9414216343@gmail.com'));
+    define('GBH_SHIPROCKET_EMAIL', get_option('gbh_shiprocket_email', ''));
 if (!defined('GBH_SHIPROCKET_PASSWORD'))
-    define('GBH_SHIPROCKET_PASSWORD', get_option('gbh_shiprocket_password', 'uG5Jz1&b@PaQ#!M#*OIBdWz9EcVx7TJQ'));
+    define('GBH_SHIPROCKET_PASSWORD', get_option('gbh_shiprocket_password', ''));
 if (!defined('GBH_SHIPROCKET_PICKUP_LOCATION'))
     define('GBH_SHIPROCKET_PICKUP_LOCATION', get_option('gbh_shiprocket_pickup_location', 'Home'));
 
@@ -186,8 +198,14 @@ function gbh_enqueue_assets()
     // 3. jQuery
     wp_enqueue_script('jquery');
 
-    // 4. Razorpay Checkout Script
-    wp_enqueue_script('razorpay-checkout', 'https://checkout.razorpay.com/v1/checkout.js', array(), null, true);
+    if (!is_admin()) {
+        wp_deregister_script('heartbeat');
+    }
+
+    // 4. Razorpay Checkout Script (Load only where Checkout / Express Buy Now can trigger)
+    if (is_page('checkout') || is_page('cart') || is_singular('product')) {
+        wp_enqueue_script('razorpay-checkout', 'https://checkout.razorpay.com/v1/checkout.js', array(), null, true);
+    }
 
     // 5. Global settings for Webpack JS
     wp_add_inline_script('jquery', '
@@ -236,12 +254,22 @@ add_action('init', function () {
         update_option('gbh_rules_flushed_v4', 1);
     }
 }, 99);
+add_filter('xmlrpc_enabled', '__return_false');
+
 add_action('pre_get_posts', 'gbh_archive_queries');
 function gbh_archive_queries($query)
 {
     if (!is_admin() && $query->is_main_query()) {
-        if (is_post_type_archive('reels') || is_post_type_archive('product') || is_home()) {
-            $query->set('posts_per_page', -1);
+        if (is_post_type_archive('product') || is_tax('product_cat') || is_tax('product_season')) {
+            $query->set('posts_per_page', 24);
+            $query->set('orderby', 'date');
+            $query->set('order', 'DESC');
+        } elseif (is_post_type_archive('reels') || is_tax('reel_cat')) {
+            $query->set('posts_per_page', 16);
+            $query->set('orderby', 'date');
+            $query->set('order', 'DESC');
+        } elseif ($query->is_home()) {
+            $query->set('posts_per_page', 12);
             $query->set('orderby', 'date');
             $query->set('order', 'DESC');
         }

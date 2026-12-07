@@ -67,13 +67,14 @@
       <div class="product-grid" id="gbh-blog-grid">
         <?php
         // Custom query to fetch posts (blog entries) if not using default loop
-        $paged = (get_query_var('paged')) ? get_query_var('paged') : 1;
+        $paged = max(1, intval(get_query_var('paged')), intval(get_query_var('page')));
         $blog_query = new WP_Query(array(
-          'post_type' => 'post',
-          'posts_per_page' => -1,
-          'orderby' => 'date',
-          'order' => 'DESC',
-          'paged' => $paged
+          'post_type'      => 'post',
+          'post_status'    => 'publish',
+          'posts_per_page' => 12,
+          'orderby'        => 'date',
+          'order'          => 'DESC',
+          'paged'          => $paged
         ));
 
         if ($blog_query->have_posts()):
@@ -86,7 +87,11 @@
             if (!$read_time)
               $read_time = '5 min read';
 
-            $banner_img = get_the_post_thumbnail_url($b_id, 'large');
+            $banner_img = get_the_post_thumbnail_url($b_id, 'medium_large');
+            if (!$banner_img)
+              $banner_img = get_the_post_thumbnail_url($b_id, 'large');
+            if (!$banner_img)
+              $banner_img = get_post_meta($b_id, 'banner_image', true);
             if (!$banner_img && function_exists('get_field'))
               $banner_img = get_field('banner_image', $b_id);
             $categories = get_the_category($b_id);
@@ -99,7 +104,7 @@
               <div>
                 <div class="product-img blog-img-wrap">
                   <?php if ($banner_img): ?>
-                    <img src="<?php echo esc_url($banner_img); ?>" alt="<?php the_title(); ?>" class="blog-img">
+                    <img src="<?php echo esc_url($banner_img); ?>" alt="<?php the_title(); ?>" class="blog-img" loading="lazy" decoding="async">
                   <?php else: ?>
                     <div class="blog-img-fallback" style="width:100%; height:100%; background:#f4f4f4;"></div>
                   <?php endif; ?>

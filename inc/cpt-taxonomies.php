@@ -101,6 +101,10 @@ add_action('init', 'gbh_register_cpts_and_taxonomies');
 // 2. Automatic Required Pages Creator
 function gbh_create_required_wp_pages()
 {
+    if (get_option('gbh_required_pages_created_v2')) {
+        return;
+    }
+
     $pages = array(
         'shop' => array('title' => 'Shop All Products', 'template' => 'archive-product.php'),
         'reels' => array('title' => 'Gardening Reels', 'template' => 'archive-reels.php'),
@@ -130,6 +134,7 @@ function gbh_create_required_wp_pages()
             }
         }
     }
+    update_option('gbh_required_pages_created_v2', 1);
 }
 add_action('init', 'gbh_create_required_wp_pages', 5);
 
@@ -215,6 +220,10 @@ add_filter('template_include', 'gbh_template_redirect_override', 99);
 // 5. Automatic Sample Content Seeder
 function gbh_seed_sample_content()
 {
+    if (get_option('gbh_sample_content_seeded_v2')) {
+        return;
+    }
+
     $prod_count = wp_count_posts('product');
     if (isset($prod_count->publish) && intval($prod_count->publish) === 0) {
         $sample_products = array(
@@ -436,6 +445,7 @@ function gbh_seed_sample_content()
             }
         }
     }
+    update_option('gbh_sample_content_seeded_v2', 1);
 }
 add_action('init', 'gbh_seed_sample_content', 20);
 

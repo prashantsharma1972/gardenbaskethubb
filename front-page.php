@@ -150,7 +150,7 @@
                 <div class="product-img">
                   <a href="<?php the_permalink(); ?>" style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;text-decoration:none;color:inherit;">
                     <?php if ($hp_thumb): ?>
-                      <img src="<?php echo esc_url($hp_thumb); ?>" alt="<?php the_title_attribute(); ?>" loading="lazy">
+                      <img src="<?php echo esc_url($hp_thumb); ?>" alt="<?php the_title_attribute(); ?>" loading="lazy" decoding="async">
                     <?php else: ?>
                       <div style="width:100%; height:100%; background:#f4f4f4; display:flex; align-items:center; justify-content:center; font-size:3rem;">🌱</div>
                     <?php endif; ?>
@@ -464,7 +464,7 @@
               ?>
               <a href="<?php the_permalink(); ?>" class="reel-card <?php echo esc_attr($hr_class); ?>">
                 <?php if ($hr_thumb): ?>
-                  <img src="<?php echo esc_url($hr_thumb); ?>" alt="<?php echo esc_attr($hr_title); ?>" loading="lazy" class="reel-card-bg">
+                  <img src="<?php echo esc_url($hr_thumb); ?>" alt="<?php echo esc_attr($hr_title); ?>" loading="lazy" decoding="async" class="reel-card-bg">
                 <?php endif; ?>
                 <div class="play" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
@@ -715,7 +715,7 @@
                   <a href="<?php the_permalink(); ?>" style="display:block;width:100%;height:200px;background:#f4f4f4;border-radius:4px;overflow:hidden;">
                     <?php if ($fb_thumb): ?>
                       <img src="<?php echo esc_url($fb_thumb); ?>" alt="<?php the_title_attribute(); ?>"
-                           loading="lazy"
+                           loading="lazy" decoding="async"
                            style="width:100%; height:100%; object-fit:cover;">
                     <?php endif; ?>
                   </a>
