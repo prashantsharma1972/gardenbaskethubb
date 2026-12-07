@@ -109,12 +109,12 @@ function gbh_get_star_product_data()
     );
 
     if (!$star_id) {
-        return $defaults;
+        return array();
     }
 
     $post_obj = get_post($star_id);
-    if (!$post_obj) {
-        return $defaults;
+    if (!$post_obj || get_post_status($star_id) !== 'publish') {
+        return array();
     }
 
     // Overrides from product itself or front-page meta
@@ -124,15 +124,24 @@ function gbh_get_star_product_data()
     $custom_kicker = $front_id ? get_post_meta($front_id, '_gbh_star_kicker', true) : '';
     $custom_subtitle = $prod_subtitle ? $prod_subtitle : ($front_id ? get_post_meta($front_id, '_gbh_star_subtitle', true) : '');
 
-    // Product prices
+    // Product prices (never inject fake fallback prices if blank)
     $price = get_post_meta($star_id, 'product_price', true);
-    if (!$price && function_exists('get_field')) $price = get_field('product_price', $star_id);
+    if ($price === '' && function_exists('get_field')) $price = get_field('product_price', $star_id);
+    if ($price === '') $price = get_post_meta($star_id, '_regular_price', true);
+    if ($price === '') $price = get_post_meta($star_id, '_price', true);
 
     $offer = get_post_meta($star_id, 'product_offer_price', true);
-    if (!$offer && function_exists('get_field')) $offer = get_field('product_offer_price', $star_id);
+    if ($offer === '' && function_exists('get_field')) $offer = get_field('product_offer_price', $star_id);
+    if ($offer === '') $offer = get_post_meta($star_id, '_sale_price', true);
 
     $badge = get_post_meta($star_id, 'discount_label', true);
     if (!$badge && function_exists('get_field')) $badge = get_field('discount_label', $star_id);
+
+    $stock_status = get_post_meta($star_id, '_stock_status', true);
+    if (!$stock_status && function_exists('get_field')) $stock_status = get_field('_stock_status', $star_id);
+    $stock_text = ($stock_status === 'outofstock')
+        ? '🔴 Currently Out of Stock'
+        : (($stock_status === 'instock') ? '🟢 In Stock · Ready for Dispatch' : '');
 
     // Product thumbnail (Featured Image -> product_image -> product_image_1 fallback)
     if (function_exists('gbh_get_product_main_image_url')) {
@@ -144,25 +153,31 @@ function gbh_get_star_product_data()
     }
 
     $title = get_the_title($star_id);
-    $excerpt = get_the_excerpt($star_id);
-    $content = wp_strip_all_tags(get_post_field('post_content', $star_id));
+    $excerpt = function_exists('gbh_clean_text_snippet')
+        ? gbh_clean_text_snippet(get_the_excerpt($star_id), 28)
+        : wp_strip_all_tags(get_the_excerpt($star_id));
+    $content = function_exists('gbh_clean_text_snippet')
+        ? gbh_clean_text_snippet(get_post_field('post_content', $star_id), 45)
+        : wp_strip_all_tags(get_post_field('post_content', $star_id));
+
+    $is_booster = (stripos($title, 'Plant Booster') !== false || stripos($title, 'Bio-Elixir') !== false);
 
     return array(
         'id'          => $star_id,
-        'title'       => $title ?: $defaults['title'],
-        'subtitle'    => $custom_subtitle ?: ($excerpt ?: $defaults['subtitle']),
-        'desc'        => $content ?: $defaults['desc'],
+        'title'       => $title,
+        'subtitle'    => $custom_subtitle ? $custom_subtitle : $excerpt,
+        'desc'        => $content,
         'img'         => $img,
-        'badge'       => $custom_badge ?: ($badge ?: $defaults['badge']),
-        'kicker'      => $custom_kicker ?: $defaults['kicker'],
-        'tag'         => $defaults['tag'],
-        'price'       => $price ?: $defaults['price'],
-        'offer_price' => $offer ?: $defaults['offer_price'],
-        'stock'       => $defaults['stock'],
-        'thumb_1'     => $defaults['thumb_1'],
-        'thumb_2'     => $defaults['thumb_2'],
-        'thumb_3'     => $defaults['thumb_3'],
-        'features'    => $defaults['features'],
+        'badge'       => $custom_badge ? $custom_badge : $badge,
+        'kicker'      => $custom_kicker,
+        'tag'         => $is_booster ? $defaults['tag'] : '',
+        'price'       => trim(strval($price)),
+        'offer_price' => trim(strval($offer)),
+        'stock'       => $stock_text,
+        'thumb_1'     => $is_booster ? $defaults['thumb_1'] : '',
+        'thumb_2'     => $is_booster ? $defaults['thumb_2'] : '',
+        'thumb_3'     => $is_booster ? $defaults['thumb_3'] : '',
+        'features'    => $is_booster ? $defaults['features'] : array(),
     );
 }
 

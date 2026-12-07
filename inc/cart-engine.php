@@ -480,23 +480,27 @@ function gbh_ajax_filter_products()
                         <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
                     </div>
 
-                    <div class="product-desc">
-                        <?php echo esc_html($card_desc); ?>
-                    </div>
-
-                    <div class="product-footer">
-                        <div class="product-price">
-                            <?php if ($has_discount): ?>
-                                ₹<?php echo esc_html($offer_price); ?>
-                                <?php if ($price): ?><del>₹<?php echo esc_html($price); ?></del><?php endif; ?>
-                            <?php else: ?>
-                                ₹<?php echo esc_html($price ? $price : ($offer_price ? $offer_price : '199')); ?>
-                            <?php endif; ?>
+                    <?php if ($card_desc): ?>
+                        <div class="product-desc">
+                            <?php echo esc_html($card_desc); ?>
                         </div>
+                    <?php endif; ?>
 
-                        <button class="add-btn" data-product-id="<?php echo esc_attr($p_id); ?>">
-                            Add to bag
-                        </button>
+                    <?php $grid_display_price = $has_discount ? $offer_price : ($price !== '' ? $price : $offer_price); ?>
+                    <div class="product-footer">
+                        <?php if ($grid_display_price !== ''): ?>
+                            <div class="product-price">
+                                ₹<?php echo esc_html($grid_display_price); ?>
+                                <?php if ($has_discount && $price): ?><del>₹<?php echo esc_html($price); ?></del><?php endif; ?>
+                            </div>
+
+                            <button class="add-btn" data-product-id="<?php echo esc_attr($p_id); ?>">
+                                Add to bag
+                            </button>
+                        <?php else: ?>
+                            <div class="product-price"></div>
+                            <a href="<?php the_permalink(); ?>" class="add-btn" style="text-decoration:none;">View Details</a>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

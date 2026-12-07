@@ -74,25 +74,31 @@
             if (!$thumbnail && function_exists('get_field')) {
                 $thumbnail = get_field('thumbnail_image', $r_id) ?: (get_field('product_image', $r_id) ?: get_field('banner_image', $r_id));
             }
+            if (!$thumbnail) {
+                $thumbnail = get_post_meta($r_id, 'thumbnail_image', true) ?: get_post_meta($r_id, 'product_image', true);
+            }
             $style = $thumbnail ? 'background-image: url(' . esc_url($thumbnail) . ');' : 'background: #e0e7df;';
             
             $terms = get_the_terms($r_id, 'reel_cat');
-            $cat_name = ($terms && !is_wp_error($terms)) ? esc_html($terms[0]->name) : 'Gardening';
+            $raw_cat_name = ($terms && !is_wp_error($terms)) ? $terms[0]->name : 'Gardening';
             $view_count = get_post_meta($r_id, 'reel_view_count', true);
-            $meta_label = $view_count ? $view_count : $cat_name;
+            $meta_label = $view_count ? $view_count : $raw_cat_name;
+            $r_title = get_the_title() ? get_the_title() : 'Gardening Reel';
             ?>
             
             <a href="<?php echo esc_url(get_permalink($r_id)); ?>" class="reel-card"
               style="<?php echo $style; ?>"
               data-reel-id="<?php echo esc_attr($r_id); ?>" 
               data-video-url="<?php echo esc_url($video_url); ?>"
-              data-category="<?php echo esc_attr(strtolower($cat_name)); ?>"
-              data-title="<?php echo esc_attr(strtolower(get_the_title())); ?>">
+              data-category="<?php echo esc_attr(strtolower($raw_cat_name)); ?>"
+              data-title="<?php echo esc_attr(strtolower($r_title)); ?>">
                 
-                <div class="play">▶</div>
+                <div class="play" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                </div>
                 <div class="meta">
-                    <h4><?php echo wp_trim_words(get_the_title(), 8, '...'); ?></h4>
-                    <span><?php echo esc_html($meta_label); ?></span>
+                    <h4><?php echo esc_html(wp_trim_words($r_title, 8, '...')); ?></h4>
+                    <?php if ($meta_label): ?><span><?php echo esc_html($meta_label); ?></span><?php endif; ?>
                 </div>
             </a>
             

@@ -166,17 +166,21 @@
                 <div class="product-body">
                   <div class="product-category"><?php echo esc_html($hp_cat); ?></div>
                   <div class="product-name"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></div>
-                  <div class="product-desc"><?php echo esc_html($hp_desc); ?></div>
+                  <?php if ($hp_desc): ?>
+                    <div class="product-desc"><?php echo esc_html($hp_desc); ?></div>
+                  <?php endif; ?>
+                  <?php $hp_display_price = $has_hp_discount ? $hp_offer : ($hp_price !== '' ? $hp_price : $hp_offer); ?>
                   <div class="product-footer">
-                    <div class="product-price">
-                      <?php if ($has_hp_discount): ?>
-                        ₹<?php echo esc_html($hp_offer); ?>
-                        <?php if ($hp_price): ?><del>₹<?php echo esc_html($hp_price); ?></del><?php endif; ?>
-                      <?php else: ?>
-                        ₹<?php echo esc_html($hp_price ? $hp_price : ($hp_offer ? $hp_offer : '199')); ?>
-                      <?php endif; ?>
-                    </div>
-                    <button class="add-btn" data-product-id="<?php echo esc_attr($hp_id); ?>" data-is-sapling="<?php echo $is_hp_sapling ? '1' : '0'; ?>">Add to bag</button>
+                    <?php if ($hp_display_price !== ''): ?>
+                      <div class="product-price">
+                        ₹<?php echo esc_html($hp_display_price); ?>
+                        <?php if ($has_hp_discount && $hp_price): ?><del>₹<?php echo esc_html($hp_price); ?></del><?php endif; ?>
+                      </div>
+                      <button class="add-btn" data-product-id="<?php echo esc_attr($hp_id); ?>" data-is-sapling="<?php echo $is_hp_sapling ? '1' : '0'; ?>">Add to bag</button>
+                    <?php else: ?>
+                      <div class="product-price"></div>
+                      <a href="<?php the_permalink(); ?>" class="add-btn" style="text-decoration:none;">View Details</a>
+                    <?php endif; ?>
                   </div>
                 </div>
               </div>
@@ -231,24 +235,25 @@
      ============================================================ -->
     <?php
     $star_data = function_exists('gbh_get_star_product_data') ? gbh_get_star_product_data() : array();
-    $booster_id = !empty($star_data['id']) ? $star_data['id'] : 0;
-    $booster_img = !empty($star_data['img']) ? $star_data['img'] : '';
-    $star_title = !empty($star_data['title']) ? $star_data['title'] : 'Garden Basket Organic Plant Booster (500ml)';
-    $star_subtitle = !empty($star_data['subtitle']) ? $star_data['subtitle'] : 'All-in-one organic liquid nutrition booster for flowers, veggies, and potted plants.';
-    $star_desc = !empty($star_data['desc']) ? $star_data['desc'] : 'Formulated right in Jaipur, our signature bio-liquid plant booster combines cold-water seaweed kelp, humic acids, and essential micronutrients. Delivers visible greener leaves in 5 days and 3x more vibrant flower blooms.';
-    $star_badge = !empty($star_data['badge']) ? $star_data['badge'] : '⭐ Signature Bestseller';
-    $star_kicker = !empty($star_data['kicker']) ? $star_data['kicker'] : '★★★★★ 4.9/5 (180+ Happy Gardeners)';
-    $star_tag = !empty($star_data['tag']) ? $star_data['tag'] : 'Jaipur Formulated';
-    $star_price = !empty($star_data['price']) ? $star_data['price'] : '399';
-    $star_offer = !empty($star_data['offer_price']) ? $star_data['offer_price'] : '299';
-    $star_stock = !empty($star_data['stock']) ? $star_data['stock'] : '🟢 In Stock · Ready for Immediate Dispatch';
+    if (!empty($star_data) && !empty($star_data['id'])):
+      $booster_id = (int) $star_data['id'];
+      $booster_img = !empty($star_data['img']) ? $star_data['img'] : '';
+      $star_title = !empty($star_data['title']) ? $star_data['title'] : get_the_title($booster_id);
+      $star_subtitle = isset($star_data['subtitle']) ? $star_data['subtitle'] : '';
+      $star_desc = isset($star_data['desc']) ? $star_data['desc'] : '';
+      $star_badge = isset($star_data['badge']) ? $star_data['badge'] : '';
+      $star_kicker = isset($star_data['kicker']) ? $star_data['kicker'] : '';
+      $star_tag = isset($star_data['tag']) ? $star_data['tag'] : '';
+      $star_price = isset($star_data['price']) ? $star_data['price'] : '';
+      $star_offer = isset($star_data['offer_price']) ? $star_data['offer_price'] : '';
+      $star_stock = isset($star_data['stock']) ? $star_data['stock'] : '';
 
-    // Pricing & discount calculations
-    $curr_price = $star_offer ? $star_offer : $star_price;
-    $has_discount = ($star_price && $star_offer && intval($star_price) > intval($star_offer));
-    $save_amt = $has_discount ? (intval($star_price) - intval($star_offer)) : 0;
-    $save_pct = $has_discount ? round(($save_amt / intval($star_price)) * 100) : 0;
-    ?>
+      // Pricing & discount calculations (never inject fake price if blank)
+      $curr_price = ($star_offer !== '') ? $star_offer : $star_price;
+      $has_discount = ($star_price !== '' && $star_offer !== '' && floatval($star_price) > floatval($star_offer));
+      $save_amt = $has_discount ? round(floatval($star_price) - floatval($star_offer)) : 0;
+      $save_pct = ($has_discount && floatval($star_price) > 0) ? round(($save_amt / floatval($star_price)) * 100) : 0;
+      ?>
     <section class="star-product-section" id="gbh-star-booster" style="background-image: url('/wp-content/uploads/2026/10/section-bougainvillea-floral-bg.webp');">
       <div class="container">
         <div class="star-product-card">
@@ -256,7 +261,9 @@
             
             <!-- Visual Column -->
             <div class="star-product-media">
-              <div class="star-badge-glow"><?php echo esc_html($star_badge); ?></div>
+              <?php if ($star_badge): ?>
+                <div class="star-badge-glow"><?php echo esc_html($star_badge); ?></div>
+              <?php endif; ?>
               <div class="star-img-wrapper">
                 <div class="star-img-display">
                   <?php if ($booster_img): ?>
@@ -270,78 +277,97 @@
                   <strong>Organic</strong>
                 </div>
               </div>
-              <div class="star-media-thumbnails">
-                <span class="star-thumb active"><?php echo esc_html(!empty($star_data['thumb_1']) ? $star_data['thumb_1'] : '🧪 500ml Bio-Elixir'); ?></span>
-                <span class="star-thumb"><?php echo esc_html(!empty($star_data['thumb_2']) ? $star_data['thumb_2'] : '🌸 3x Flower Blooms'); ?></span>
-                <span class="star-thumb"><?php echo esc_html(!empty($star_data['thumb_3']) ? $star_data['thumb_3'] : '🥬 Veggie Yield Boost'); ?></span>
-              </div>
+              <?php if (!empty($star_data['thumb_1']) || !empty($star_data['thumb_2']) || !empty($star_data['thumb_3'])): ?>
+                <div class="star-media-thumbnails">
+                  <?php if (!empty($star_data['thumb_1'])): ?><span class="star-thumb active"><?php echo esc_html($star_data['thumb_1']); ?></span><?php endif; ?>
+                  <?php if (!empty($star_data['thumb_2'])): ?><span class="star-thumb"><?php echo esc_html($star_data['thumb_2']); ?></span><?php endif; ?>
+                  <?php if (!empty($star_data['thumb_3'])): ?><span class="star-thumb"><?php echo esc_html($star_data['thumb_3']); ?></span><?php endif; ?>
+                </div>
+              <?php endif; ?>
             </div>
 
             <!-- Content & Conversion Column -->
             <div class="star-product-content">
-              <div class="star-kicker">
-                <span class="star-rating"><?php echo esc_html($star_kicker); ?></span>
-                <span class="star-tag"><?php echo esc_html($star_tag); ?></span>
-              </div>
+              <?php if ($star_kicker || $star_tag): ?>
+                <div class="star-kicker">
+                  <?php if ($star_kicker): ?><span class="star-rating"><?php echo esc_html($star_kicker); ?></span><?php endif; ?>
+                  <?php if ($star_tag): ?><span class="star-tag"><?php echo esc_html($star_tag); ?></span><?php endif; ?>
+                </div>
+              <?php endif; ?>
               
-              <h2 class="star-title"><?php echo esc_html($star_title); ?></h2>
-              <p class="star-subtitle"><?php echo esc_html($star_subtitle); ?></p>
+              <?php if ($star_title): ?>
+                <h2 class="star-title"><a href="<?php echo esc_url(get_permalink($booster_id)); ?>" style="color:inherit;text-decoration:none;"><?php echo esc_html($star_title); ?></a></h2>
+              <?php endif; ?>
+              <?php if ($star_subtitle): ?>
+                <p class="star-subtitle"><?php echo esc_html($star_subtitle); ?></p>
+              <?php endif; ?>
               
-              <p class="star-desc">
-                <?php echo esc_html($star_desc); ?>
-              </p>
+              <?php if ($star_desc): ?>
+                <p class="star-desc">
+                  <?php echo esc_html($star_desc); ?>
+                </p>
+              <?php endif; ?>
 
-              <!-- 4 Feature Badges -->
-              <div class="star-features-grid">
-                <?php if (!empty($star_data['features']) && is_array($star_data['features'])): ?>
+              <!-- Feature Badges (only shown when defined) -->
+              <?php if (!empty($star_data['features']) && is_array($star_data['features'])): ?>
+                <div class="star-features-grid">
                   <?php foreach ($star_data['features'] as $feat): ?>
                     <div class="star-feat-item">
                       <span class="feat-ic"><?php echo esc_html($feat['icon']); ?></span>
                       <div><strong><?php echo esc_html($feat['title']); ?></strong><span><?php echo esc_html($feat['desc']); ?></span></div>
                     </div>
                   <?php endforeach; ?>
-                <?php else: ?>
-                  <div class="star-feat-item"><span class="feat-ic">🌱</span><div><strong>Root &amp; Shoot Vigor</strong><span>Fast nutrient uptake</span></div></div>
-                  <div class="star-feat-item"><span class="feat-ic">🌸</span><div><strong>3x More Blooms</strong><span>Abundant flowering &amp; fruiting</span></div></div>
-                  <div class="star-feat-item"><span class="feat-ic">🛡️</span><div><strong>Pest Resilience</strong><span>Boosts natural plant immunity</span></div></div>
-                  <div class="star-feat-item"><span class="feat-ic">🇮🇳</span><div><strong>Pan-India Delivery</strong><span>Ships safely across India</span></div></div>
-                <?php endif; ?>
-              </div>
+                </div>
+              <?php endif; ?>
 
-              <!-- Pricing Bar -->
-              <div class="star-price-box">
-                <div class="star-price-wrap">
-                  <span class="star-price-curr">₹<?php echo esc_html($curr_price); ?></span>
-                  <?php if ($has_discount): ?>
-                    <del class="star-price-mrp">₹<?php echo esc_html($star_price); ?></del>
-                    <span class="star-save-pill">Save <?php echo esc_html($save_pct); ?>% (₹<?php echo esc_html($save_amt); ?> OFF)</span>
+              <!-- Pricing Bar (only shown when price or stock is present) -->
+              <?php if ($curr_price !== '' || $star_stock !== ''): ?>
+                <div class="star-price-box">
+                  <?php if ($curr_price !== ''): ?>
+                    <div class="star-price-wrap">
+                      <span class="star-price-curr">₹<?php echo esc_html($curr_price); ?></span>
+                      <?php if ($has_discount): ?>
+                        <del class="star-price-mrp">₹<?php echo esc_html($star_price); ?></del>
+                        <span class="star-save-pill">Save <?php echo esc_html($save_pct); ?>% (₹<?php echo esc_html($save_amt); ?> OFF)</span>
+                      <?php endif; ?>
+                    </div>
+                  <?php endif; ?>
+                  <?php if ($star_stock !== ''): ?>
+                    <div class="star-stock-indicator"><?php echo esc_html($star_stock); ?></div>
                   <?php endif; ?>
                 </div>
-                <div class="star-stock-indicator"><?php echo esc_html($star_stock); ?></div>
-              </div>
+              <?php endif; ?>
 
-              <!-- Quantity Stepper & Direct 1-Click Add to Bag -->
+              <!-- Quantity Stepper & Direct 1-Click Add to Bag (or View Details if no price) -->
               <div class="star-action-bar">
-                <div class="star-qty-selector">
-                  <label>Quantity</label>
-                  <div class="qty-stepper star-stepper">
-                    <button type="button" class="qty-minus" id="star-qty-minus">−</button>
-                    <input type="number" id="star-booster-qty" value="1" min="1" max="50" readonly>
-                    <button type="button" class="qty-plus" id="star-qty-plus">+</button>
+                <?php if ($curr_price !== ''): ?>
+                  <div class="star-qty-selector">
+                    <label>Quantity</label>
+                    <div class="qty-stepper star-stepper">
+                      <button type="button" class="qty-minus" id="star-qty-minus">−</button>
+                      <input type="number" id="star-booster-qty" value="1" min="1" max="50" readonly>
+                      <button type="button" class="qty-plus" id="star-qty-plus">+</button>
+                    </div>
                   </div>
-                </div>
 
-                <div class="star-cta-group">
-                  <button type="button" class="btn-primary btn-star-add" id="star-add-to-bag-btn" 
-                          data-product-id="<?php echo esc_attr($booster_id); ?>" 
-                          data-product-name="<?php echo esc_attr($star_title); ?>">
-                    🛒 Add to Bag ➔
-                  </button>
-                  <button type="button" class="btn-secondary btn-star-buy-now" id="star-buy-now-btn"
-                          data-product-id="<?php echo esc_attr($booster_id); ?>">
-                    ⚡ Buy Now
-                  </button>
-                </div>
+                  <div class="star-cta-group">
+                    <button type="button" class="btn-primary btn-star-add" id="star-add-to-bag-btn" 
+                            data-product-id="<?php echo esc_attr($booster_id); ?>" 
+                            data-product-name="<?php echo esc_attr($star_title); ?>">
+                      🛒 Add to Bag ➔
+                    </button>
+                    <button type="button" class="btn-secondary btn-star-buy-now" id="star-buy-now-btn"
+                            data-product-id="<?php echo esc_attr($booster_id); ?>">
+                      ⚡ Buy Now
+                    </button>
+                  </div>
+                <?php else: ?>
+                  <div class="star-cta-group">
+                    <a href="<?php echo esc_url(get_permalink($booster_id)); ?>" class="btn-primary" style="text-decoration:none;">
+                      View Product Details ➔
+                    </a>
+                  </div>
+                <?php endif; ?>
               </div>
 
               <!-- Trust Footer -->
@@ -357,6 +383,7 @@
         </div>
       </div>
     </section>
+    <?php endif; ?>
 
     <!-- ============================================================
      GARDENING REELS — DYNAMIC FROM WORDPRESS CPT (4 Recent)
@@ -375,7 +402,7 @@
           <?php
           $pinned_reels_ids = get_posts(array(
             'post_type'      => 'reels',
-            'posts_per_page' => 5,
+            'posts_per_page' => 4,
             'post_status'    => 'publish',
             'meta_key'       => '_gbh_reel_featured',
             'meta_value'     => '1',
@@ -385,10 +412,10 @@
           ));
 
           $reel_ids = is_array($pinned_reels_ids) ? $pinned_reels_ids : array();
-          if (count($reel_ids) < 5) {
+          if (count($reel_ids) < 4) {
             $more_reels_ids = get_posts(array(
               'post_type'      => 'reels',
-              'posts_per_page' => 5 - count($reel_ids),
+              'posts_per_page' => 4 - count($reel_ids),
               'post_status'    => 'publish',
               'post__not_in'   => $reel_ids,
               'orderby'        => 'date',
@@ -404,12 +431,12 @@
             'post_type'      => 'reels',
             'post__in'       => $reel_ids,
             'orderby'        => 'post__in',
-            'posts_per_page' => 5,
+            'posts_per_page' => 4,
             'post_status'    => 'publish',
           )) : new WP_Query(array('post_type' => 'reels', 'post__in' => array(0)));
 
           if ($home_reels->have_posts()):
-            $reel_classes = array('r1', 'r2', 'r3', 'r4', 'r5');
+            $reel_classes = array('r1', 'r2', 'r3', 'r4');
             $reel_index   = 0;
             while ($home_reels->have_posts()):
               $home_reels->the_post();
@@ -418,29 +445,32 @@
               if (!$hr_views && function_exists('get_field')) $hr_views = get_field('reel_view_count');
               if (!$hr_views) $hr_views = get_post_meta($hr_id, 'view_count', true);
 
+              $hr_title = get_the_title() ? get_the_title() : 'Gardening Reel';
               $hr_thumb = get_the_post_thumbnail_url($hr_id, 'gbh-card');
               if (!$hr_thumb) $hr_thumb = get_the_post_thumbnail_url($hr_id, 'large');
               if (!$hr_thumb && function_exists('get_field')) {
                 $hr_thumb = get_field('thumbnail_image', $hr_id) ?: (get_field('product_image', $hr_id) ?: get_field('banner_image', $hr_id));
               }
+              if (!$hr_thumb) {
+                $hr_thumb = get_post_meta($hr_id, 'thumbnail_image', true) ?: get_post_meta($hr_id, 'product_image', true);
+              }
 
-              $hr_sub = $hr_views ? $hr_views : wp_trim_words(wp_strip_all_tags(get_the_excerpt() ?: get_the_content()), 7, '...');
+              $raw_reel_copy = html_entity_decode(wp_strip_all_tags(get_the_excerpt() ?: get_the_content()), ENT_QUOTES, 'UTF-8');
+              $raw_reel_copy = preg_replace('/\s+/', ' ', trim($raw_reel_copy));
+              $hr_sub = $hr_views ? $hr_views : ($raw_reel_copy && mb_strlen($raw_reel_copy) > 2 ? wp_trim_words($raw_reel_copy, 6, '...') : '');
 
               $hr_class = isset($reel_classes[$reel_index]) ? $reel_classes[$reel_index] : 'r1';
               $reel_index++;
               ?>
-              <a href="<?php the_permalink(); ?>" class="reel-card <?php echo esc_attr($hr_class); ?>"
-                 style="text-decoration:none; display:flex; flex-direction:column; position:relative;">
+              <a href="<?php the_permalink(); ?>" class="reel-card <?php echo esc_attr($hr_class); ?>">
                 <?php if ($hr_thumb): ?>
-                  <img src="<?php echo esc_url($hr_thumb); ?>" alt="<?php the_title_attribute(); ?>"
-                       loading="lazy"
-                       style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;opacity:0.65;">
-                <?php else: ?>
-                  <div style="position:absolute;inset:0;width:100%;height:100%;background:#e0e7df;border-radius:inherit;opacity:0.55;"></div>
+                  <img src="<?php echo esc_url($hr_thumb); ?>" alt="<?php echo esc_attr($hr_title); ?>" loading="lazy" class="reel-card-bg">
                 <?php endif; ?>
-                <div class="play">▶️</div>
+                <div class="play" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                </div>
                 <div class="meta">
-                  <h4><?php the_title(); ?></h4>
+                  <h4><?php echo esc_html($hr_title); ?></h4>
                   <?php if ($hr_sub): ?><span><?php echo esc_html($hr_sub); ?></span><?php endif; ?>
                 </div>
               </a>
@@ -449,25 +479,21 @@
 
           <?php else: ?>
             <!-- Static Fallback Reel Cards if DB empty -->
-            <a href="/reels/" class="reel-card r1" style="text-decoration:none; display:flex; flex-direction:column;">
-              <div class="play">▶️</div>
-              <div class="meta"><h4>Monsoon gardening tips</h4><span>2.4K views</span></div>
+            <a href="/reels/" class="reel-card r1">
+              <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
+              <div class="meta"><h4>Monsoon gardening tips</h4><span>Quick Guide</span></div>
             </a>
-            <a href="/reels/" class="reel-card r2" style="text-decoration:none; display:flex; flex-direction:column;">
-              <div class="play">▶️</div>
-              <div class="meta"><h4>How to repot your plant</h4><span>3.1K views</span></div>
+            <a href="/reels/" class="reel-card r2">
+              <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
+              <div class="meta"><h4>How to repot your plant</h4><span>Quick Guide</span></div>
             </a>
-            <a href="/reels/" class="reel-card r3" style="text-decoration:none; display:flex; flex-direction:column;">
-              <div class="play">▶️</div>
-              <div class="meta"><h4>Terracotta pots from Jaipur</h4><span>1.8K views</span></div>
+            <a href="/reels/" class="reel-card r3">
+              <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
+              <div class="meta"><h4>Terracotta pots from Jaipur</h4><span>Quick Guide</span></div>
             </a>
-            <a href="/reels/" class="reel-card r4" style="text-decoration:none; display:flex; flex-direction:column;">
-              <div class="play">▶️</div>
-              <div class="meta"><h4>Seed saving 101</h4><span>5.2K views</span></div>
-            </a>
-            <a href="/reels/" class="reel-card r5" style="text-decoration:none; display:flex; flex-direction:column;">
-              <div class="play">▶️</div>
-              <div class="meta"><h4>Bio-Elixir plant nutrition</h4><span>4.8K views</span></div>
+            <a href="/reels/" class="reel-card r4">
+              <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
+              <div class="meta"><h4>Seed saving 101</h4><span>Quick Guide</span></div>
             </a>
           <?php endif; ?>
         </div>

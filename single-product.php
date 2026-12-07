@@ -60,8 +60,15 @@
       }
 
       $gallery_images = array();
+      $seen_files = array();
+      $normalize_gallery_key = function ($url) {
+        $base = wp_basename(strtok((string) $url, '?'));
+        return strtolower(preg_replace('/-\d+x\d+(?=\.[a-z0-9]+$)/i', '', $base));
+      };
+
       if ($main_img) {
         $gallery_images[] = $main_img;
+        $seen_files[$normalize_gallery_key($main_img)] = true;
       }
       for ($i = 1; $i <= 5; $i++) {
         $gal_val = function_exists('get_field') ? get_field('product_image_' . $i) : '';
@@ -74,10 +81,13 @@
           $gal_val = wp_get_attachment_image_url((int) $gal_val, 'large');
         }
         if (!empty($gal_val) && is_string($gal_val)) {
-          $gallery_images[] = $gal_val;
+          $norm_key = $normalize_gallery_key($gal_val);
+          if (!isset($seen_files[$norm_key])) {
+            $gallery_images[] = $gal_val;
+            $seen_files[$norm_key] = true;
+          }
         }
       }
-      $gallery_images = array_values(array_filter(array_unique($gallery_images)));
       $is_pdp_sapling = function_exists('gbh_is_sapling_product') ? gbh_is_sapling_product($product_id) : false;
       $pdp_terms = get_the_terms($product_id, 'product_cat');
       $pdp_cat_name = ($pdp_terms && !is_wp_error($pdp_terms)) ? $pdp_terms[0]->name : '';
@@ -120,26 +130,27 @@
 
             <?php
             $has_pdp_discount = ($offer_price && (!$price || floatval($offer_price) < floatval($price)));
+            $pdp_display_price = $has_pdp_discount ? $offer_price : ($price !== '' ? $price : $offer_price);
             $pdp_desc = function_exists('gbh_clean_text_snippet')
               ? gbh_clean_text_snippet(get_the_excerpt(), 32)
               : wp_trim_words(get_the_excerpt(), 32, '...');
             $is_out_of_stock = ($stock_status === 'outofstock');
             ?>
             <div class="price">
-              <?php if ($has_pdp_discount): ?>
-                <span class="price-current">₹<?php echo esc_html($offer_price); ?></span>
-                <?php if ($price): ?><small class="price-mrp">₹<?php echo esc_html($price); ?></small><?php endif; ?>
-              <?php else: ?>
-                <span class="price-current">₹<?php echo esc_html($price ? $price : ($offer_price ? $offer_price : '199')); ?></span>
+              <?php if ($pdp_display_price !== ''): ?>
+                <span class="price-current">₹<?php echo esc_html($pdp_display_price); ?></span>
+                <?php if ($has_pdp_discount && $price): ?><small class="price-mrp">₹<?php echo esc_html($price); ?></small><?php endif; ?>
               <?php endif; ?>
 
               <?php if ($discount_badge): ?>
                 <span class="pdp-badge-discount"><?php echo esc_html($discount_badge); ?></span>
               <?php endif; ?>
 
-              <span class="pdp-stock-pill <?php echo $is_out_of_stock ? 'is-out' : 'is-in'; ?>">
-                <?php echo $is_out_of_stock ? 'Out of Stock' : 'In Stock'; ?>
-              </span>
+              <?php if ($stock_status): ?>
+                <span class="pdp-stock-pill <?php echo $is_out_of_stock ? 'is-out' : 'is-in'; ?>">
+                  <?php echo $is_out_of_stock ? 'Out of Stock' : 'In Stock'; ?>
+                </span>
+              <?php endif; ?>
             </div>
 
             <?php if ($pdp_desc): ?>
@@ -154,25 +165,27 @@
               </div>
             <?php endif; ?>
 
-            <div class="pdp-options">
-              <div class="qty-row">
-                <label>Qty</label>
-                <div class="qty-stepper">
-                  <button type="button" class="qty-minus">−</button>
-                  <input type="number" value="1" min="1" max="99">
-                  <button type="button" class="qty-plus">+</button>
+            <?php if ($pdp_display_price !== ''): ?>
+              <div class="pdp-options">
+                <div class="qty-row">
+                  <label>Qty</label>
+                  <div class="qty-stepper">
+                    <button type="button" class="qty-minus">−</button>
+                    <input type="number" value="1" min="1" max="99">
+                    <button type="button" class="qty-plus">+</button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="pdp-cta">
-              <button class="btn-primary add-btn" data-product-id="<?php echo esc_attr($product_id); ?>" data-is-sapling="<?php echo $is_pdp_sapling ? '1' : '0'; ?>" <?php echo $is_out_of_stock ? 'disabled' : ''; ?>>
-                <?php echo $is_out_of_stock ? 'Out of Stock' : 'Add to Bag'; ?>
-              </button>
-              <button class="btn-secondary btn-buy-now" data-product-id="<?php echo esc_attr($product_id); ?>" data-is-sapling="<?php echo $is_pdp_sapling ? '1' : '0'; ?>" <?php echo $is_out_of_stock ? 'disabled' : ''; ?>>
-                Buy Now
-              </button>
-            </div>
+              <div class="pdp-cta">
+                <button class="btn-primary add-btn" data-product-id="<?php echo esc_attr($product_id); ?>" data-is-sapling="<?php echo $is_pdp_sapling ? '1' : '0'; ?>" <?php echo $is_out_of_stock ? 'disabled' : ''; ?>>
+                  <?php echo $is_out_of_stock ? 'Out of Stock' : 'Add to Bag'; ?>
+                </button>
+                <button class="btn-secondary btn-buy-now" data-product-id="<?php echo esc_attr($product_id); ?>" data-is-sapling="<?php echo $is_pdp_sapling ? '1' : '0'; ?>" <?php echo $is_out_of_stock ? 'disabled' : ''; ?>>
+                  Buy Now
+                </button>
+              </div>
+            <?php endif; ?>
 
             <div class="pincode-check">
               <label>Check delivery availability in your area</label>
@@ -257,10 +270,13 @@
 
               $r_terms = get_the_terms($r_id, 'product_cat');
               $r_cat   = ($r_terms && !is_wp_error($r_terms)) ? $r_terms[0]->name : 'Garden Essential';
-              $r_thumb = get_the_post_thumbnail_url($r_id, 'large');
+              $r_thumb = function_exists('gbh_get_product_main_image_url')
+                ? gbh_get_product_main_image_url($r_id, 'large')
+                : get_the_post_thumbnail_url($r_id, 'large');
               $r_desc  = function_exists('gbh_clean_text_snippet')
                 ? gbh_clean_text_snippet(get_the_excerpt(), 25)
                 : wp_trim_words(get_the_excerpt(), 25, '...');
+              $r_display_price = $r_has_discount ? $r_offer : ($r_price !== '' ? $r_price : $r_offer);
               ?>
               <div class="swiper-slide related-card">
                 <div class="related-card-img">
@@ -275,17 +291,20 @@
                 <div class="related-card-body">
                   <div class="related-card-label"><?php echo esc_html($r_cat); ?></div>
                   <h3 class="related-card-title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-                  <p class="related-card-excerpt"><?php echo esc_html($r_desc); ?></p>
+                  <?php if ($r_desc): ?>
+                    <p class="related-card-excerpt"><?php echo esc_html($r_desc); ?></p>
+                  <?php endif; ?>
                   <div class="related-card-footer">
-                    <div class="related-card-price">
-                      <?php if ($r_has_discount): ?>
-                        ₹<?php echo esc_html($r_offer); ?>
-                        <?php if ($r_price): ?><del>₹<?php echo esc_html($r_price); ?></del><?php endif; ?>
-                      <?php else: ?>
-                        ₹<?php echo esc_html($r_price ? $r_price : ($r_offer ? $r_offer : '199')); ?>
-                      <?php endif; ?>
-                    </div>
-                    <button class="add-btn related-card-add-btn" data-product-id="<?php echo esc_attr($r_id); ?>">Add to bag</button>
+                    <?php if ($r_display_price !== ''): ?>
+                      <div class="related-card-price">
+                        ₹<?php echo esc_html($r_display_price); ?>
+                        <?php if ($r_has_discount && $r_price): ?><del>₹<?php echo esc_html($r_price); ?></del><?php endif; ?>
+                      </div>
+                      <button class="add-btn related-card-add-btn" data-product-id="<?php echo esc_attr($r_id); ?>">Add to bag</button>
+                    <?php else: ?>
+                      <div class="related-card-price"></div>
+                      <a href="<?php the_permalink(); ?>" class="add-btn related-card-add-btn" style="text-decoration:none;">View</a>
+                    <?php endif; ?>
                   </div>
                 </div>
               </div>

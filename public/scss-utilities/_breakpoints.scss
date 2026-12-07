@@ -77,7 +77,7 @@ $mobile: 31.25em; //500px
   }
 
   .reels-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
 
@@ -127,7 +127,8 @@ $mobile: 31.25em; //500px
   }
 
   .reels-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .footer-top {
@@ -224,12 +225,36 @@ section {
   .about-values-grid,
   .product-grid,
   .blog-grid,
-  .reels-grid,
   .about-story-cards,
   .staff-grid,
   .shop-layout {
     grid-template-columns: 1fr !important;
     gap: 24px !important;
+  }
+
+  .reels-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .reel-card {
+    padding: 12px !important;
+    border-radius: 10px !important;
+  }
+
+  .reel-card .play {
+    width: 36px;
+    height: 36px;
+    top: 42%;
+  }
+
+  .reel-card .meta h4 {
+    font-size: 0.85rem !important;
+    line-height: 1.28 !important;
+  }
+
+  .reel-card .meta span {
+    font-size: 0.65rem !important;
   }
 }
 

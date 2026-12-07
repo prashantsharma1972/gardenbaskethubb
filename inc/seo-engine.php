@@ -33,39 +33,43 @@ function gbh_render_seo_meta_tags()
     } elseif (is_singular('product')) {
         $post_id = get_the_ID();
         $price = get_post_meta($post_id, 'product_offer_price', true);
-        if (!$price)
+        if (!$price) {
             $price = get_post_meta($post_id, 'product_price', true);
-        if (!$price)
-            $price = '199';
+        }
 
-        $page_title = get_the_title() . ' (₹' . $price . ') — Garden Basket Hub Jaipur';
+        $page_title = get_the_title() . ($price ? ' (₹' . $price . ')' : '') . ' — Garden Basket Hub Jaipur';
         $excerpt = get_the_excerpt();
         if ($excerpt)
             $meta_desc = wp_strip_all_tags($excerpt);
 
-        $thumb = get_the_post_thumbnail_url($post_id, 'large');
+        $thumb = function_exists('gbh_get_product_main_image_url')
+            ? gbh_get_product_main_image_url($post_id, 'large')
+            : get_the_post_thumbnail_url($post_id, 'large');
         if ($thumb)
             $og_image = $thumb;
         $og_type = 'product';
 
         // Render Product Schema JSON-LD
-        echo '<script type="application/ld+json">' . json_encode(array(
+        $schema_data = array(
             '@context' => 'https://schema.org/',
             '@type' => 'Product',
             'name' => get_the_title(),
-            'image' => array($og_image),
+            'image' => $og_image ? array($og_image) : array(),
             'description' => $meta_desc,
             'sku' => 'GBH-PROD-' . $post_id,
             'brand' => array('@type' => 'Brand', 'name' => 'Garden Basket Hub'),
-            'offers' => array(
+        );
+        if ($price) {
+            $schema_data['offers'] = array(
                 '@type' => 'Offer',
                 'url' => get_permalink(),
                 'priceCurrency' => 'INR',
                 'price' => floatval($price),
                 'availability' => 'https://schema.org/InStock',
                 'seller' => array('@type' => 'Organization', 'name' => 'Garden Basket Hub')
-            )
-        ), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . '</script>' . "\n";
+            );
+        }
+        echo '<script type="application/ld+json">' . json_encode($schema_data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . '</script>' . "\n";
 
     } elseif (is_singular('post')) {
         $post_id = get_the_ID();

@@ -80,7 +80,7 @@ function gbh_render_reels_metabox($post)
                 <td>
                     <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
                         <input type="checkbox" id="gbh_reel_featured" name="gbh_reel_featured" value="1" <?php checked($is_pinned); ?>>
-                        <span><strong>📌 Pin to top of Homepage</strong> ("Learn as you grow" section shows 5 newest/pinned reels)</span>
+                        <span><strong>📌 Pin to top of Homepage</strong> ("Learn as you grow" section shows 4 newest/pinned reels)</span>
                     </label>
                 </td>
             </tr>
@@ -109,37 +109,45 @@ function gbh_parse_instagram_caption($raw_desc, $raw_title = '')
     $desc = trim(html_entity_decode(strval($raw_desc), ENT_QUOTES, 'UTF-8'));
     $title = trim(html_entity_decode(strval($raw_title), ENT_QUOTES, 'UTF-8'));
 
-    // Instagram og:description format: `123 likes, 4 comments - user on Date: "Actual caption..."`
-    if ($desc && preg_match('/^[^:]*?\bon\s+[^:]+:\s*["“](.+?)["”]\.?\s*$/us', $desc, $m)) {
-        $caption = trim($m[1]);
-    } elseif ($desc && preg_match('/^.+?\bon\s+Instagram:\s*["“](.+?)["”]\.?\s*$/us', $desc, $m)) {
-        $caption = trim($m[1]);
-    } elseif ($desc) {
-        $caption = $desc;
-    } elseif ($title && preg_match('/^.+?\bon\s+Instagram:\s*["“](.+?)["”]\.?\s*$/us', $title, $m)) {
-        $caption = trim($m[1]);
-    } else {
-        $caption = '';
+    // Strip Instagram attribution prefix from og:description (even if truncated without closing quote)
+    $clean_desc = '';
+    if ($desc !== '') {
+        if (preg_match('/^\s*(?:\d[\d,\.]*[KM]?\s+likes?(?:,\s*\d[\d,\.]*[KM]?\s+comments?)?\s*-\s*)?[^:\n]{1,120}\bon\s+[^:\n]{1,60}:\s*["“]?(.*)$/is', $desc, $m)) {
+            $clean_desc = trim($m[1]);
+        } elseif (preg_match('/^.+?\bon\s+Instagram:\s*["“]?(.*)$/is', $desc, $m)) {
+            $clean_desc = trim($m[1]);
+        } elseif (preg_match('/^\s*\d[\d,\.]*[KM]?\s+likes?/i', $desc)) {
+            // Pure truncated stats header with no actual caption text
+            $clean_desc = '';
+        } else {
+            $clean_desc = $desc;
+        }
+        $clean_desc = trim(preg_replace('/["”]\.?\s*$/u', '', $clean_desc));
     }
 
-    // Build concise title from the first sentence/line without trailing hashtags
-    $clean_for_title = preg_replace('/#[\p{L}\p{N}_]+/u', '', $caption);
+    // Strip Instagram attribution prefix from og:title (even if truncated without closing quote)
+    $clean_title = '';
+    if ($title !== '') {
+        if (preg_match('/^.+?\bon\s+Instagram:\s*["“]?(.*)$/is', $title, $tm)) {
+            $clean_title = trim($tm[1]);
+        } elseif (stripos($title, 'Instagram') === false) {
+            $clean_title = $title;
+        }
+        $clean_title = trim(preg_replace('/["”]\.?\s*$/u', '', $clean_title));
+    }
+
+    $caption = $clean_desc !== '' ? $clean_desc : $clean_title;
+
+    // Build concise title from the first sentence/line without hashtags/mentions
+    $source_for_title = $clean_title !== '' ? $clean_title : $caption;
+    $clean_for_title = preg_replace('/#[\p{L}\p{N}_]+/u', '', $source_for_title);
     $clean_for_title = preg_replace('/@[\p{L}\p{N}_\.-]+/u', '', $clean_for_title);
     $lines = preg_split('/\r\n|\r|\n/', trim($clean_for_title));
     $first_line = !empty($lines[0]) ? trim($lines[0]) : trim($clean_for_title);
     $first_line = preg_replace('/\s+/', ' ', $first_line);
 
     $short_title = $first_line ? wp_trim_words($first_line, 9, '') : '';
-    $short_title = rtrim($short_title, ".,;:-–— \t");
-
-    if (!$short_title && $title) {
-        // Clean `User on Instagram: "..."`
-        if (preg_match('/^.+?\bon\s+Instagram:\s*["“]?(.+?)["”]?$/us', $title, $tm)) {
-            $short_title = wp_trim_words(trim($tm[1]), 9, '');
-        } elseif (stripos($title, 'Instagram') === false) {
-            $short_title = wp_trim_words($title, 9, '');
-        }
-    }
+    $short_title = rtrim($short_title, ".,;:-–—\"“” \t");
 
     return array(
         'title'   => $short_title ? $short_title : 'Gardening Reel Guide',
@@ -525,7 +533,8 @@ function gbh_reels_admin_editor_scripts()
                     if (d.caption && wp.blocks && wp.data.dispatch('core/block-editor')) {
                         var paragraphs = d.caption.split(/\n+/).filter(function(line) { return $.trim(line).length > 0; });
                         var blocks = paragraphs.map(function(p) {
-                            return wp.blocks.createBlock('core/paragraph', { content: p });
+                            var safeHtml = p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            return wp.blocks.createBlock('core/paragraph', { content: safeHtml });
                         });
                         if (blocks.length > 0) {
                             wp.data.dispatch('core/block-editor').resetBlocks(blocks);
@@ -623,7 +632,7 @@ function gbh_save_reel_metabox($post_id)
                     $post_updates['post_name'] = sanitize_title($fetched['title']);
                 }
                 if ($needs_content && !empty($fetched['caption'])) {
-                    $post_updates['post_content'] = wpautop(esc_html($fetched['caption']));
+                    $post_updates['post_content'] = wp_kses_post(wpautop($fetched['caption']));
                     $post_updates['post_excerpt'] = wp_trim_words($fetched['caption'], 24, '...');
                 }
                 if (count($post_updates) > 1) {

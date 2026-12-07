@@ -40,9 +40,15 @@
       if (!$view_count) {
           $view_count = get_post_meta($r_id, 'reel_view_count', true) ?: get_post_meta($r_id, 'view_count', true);
       }
-      if (!$view_count) $view_count = '3.4K views';
 
       $cover_img = get_the_post_thumbnail_url($r_id, 'large');
+      if (!$cover_img && function_exists('get_field')) {
+          $cover_img = get_field('thumbnail_image', $r_id) ?: (get_field('product_image', $r_id) ?: get_field('banner_image', $r_id));
+      }
+      if (!$cover_img) {
+          $cover_img = get_post_meta($r_id, 'thumbnail_image', true) ?: get_post_meta($r_id, 'product_image', true);
+      }
+      $reel_title = get_the_title() ? get_the_title() : 'Gardening Reel';
       ?>
 
       <!-- BREADCRUMB -->
@@ -50,15 +56,15 @@
         <div class="pdp-breadcrumb-inner">
           <p class="breadcrumb-item"><a href="/reels">Reels</a></p>
           <span class="breadcrumb-sep">&rsaquo;</span>
-          <p class="breadcrumb-item breadcrumb-current"><?php echo the_title(); ?></p>
+          <p class="breadcrumb-item breadcrumb-current"><?php echo esc_html($reel_title); ?></p>
         </div>
       </section>
 
       <!-- REEL HERO -->
       <section class="single-reel-hero">
-        <h1 class="single-reel-title"><?php echo the_title(); ?></h1>
+        <h1 class="single-reel-title"><?php echo esc_html($reel_title); ?></h1>
         <div class="single-reel-meta">
-          <span>👁️ <?php echo esc_html($view_count); ?></span>
+          <?php if ($view_count): ?><span>👁️ <?php echo esc_html($view_count); ?></span><?php endif; ?>
           <span>Expert tips from Jaipur Nursery</span>
         </div>
       </section>
@@ -80,7 +86,7 @@
             <?php else: ?>
               <div class="reel-placeholder" <?php echo $cover_img ? "style=\"background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('" . esc_url($cover_img) . "');\"" : ''; ?>>
                 <div class="reel-placeholder-icon">🎥 🌱</div>
-                <h3 class="reel-placeholder-title"><?php the_title(); ?></h3>
+                <h3 class="reel-placeholder-title"><?php echo esc_html($reel_title); ?></h3>
                 <p class="reel-placeholder-sub">Watch our full gardening reels on Instagram</p>
                 <a href="https://www.instagram.com/garden_basket_hubb" target="_blank" rel="noopener noreferrer" class="btn-reel-watch">Watch on Instagram ➔</a>
               </div>
@@ -91,7 +97,16 @@
           <div class="single-reel-info">
             <h3 class="single-reel-info-heading">About this guide</h3>
             <div class="single-reel-body">
-              <?php the_content(); ?>
+              <?php
+              $raw_body = trim(wp_strip_all_tags(get_the_content()));
+              if ($raw_body !== '') {
+                  the_content();
+              } elseif (has_excerpt()) {
+                  echo '<p>' . esc_html(get_the_excerpt()) . '</p>';
+              } else {
+                  echo '<p>Watch this quick gardening reel for practical tips from our Jaipur nursery.</p>';
+              }
+              ?>
             </div>
             <div class="single-reel-actions" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
               <a href="/reels/" class="btn-primary">
