@@ -145,8 +145,12 @@
                 $offer_price = get_field('product_offer_price') ?: get_post_meta($p_id, 'product_offer_price', true);
                 if (!$offer_price) $offer_price = get_post_meta($p_id, '_sale_price', true);
                 $discount_label = get_field('discount_label') ?: get_post_meta($p_id, 'discount_label', true);
-                $image_url = get_field('product_image') ?: get_the_post_thumbnail_url($p_id, 'large');
-                if (!$image_url) $image_url = get_post_meta($p_id, 'product_image', true);
+                if (function_exists('gbh_get_product_main_image_url')) {
+                    $image_url = gbh_get_product_main_image_url($p_id, 'large');
+                } else {
+                    $image_url = get_field('product_image') ?: get_the_post_thumbnail_url($p_id, 'large');
+                    if (!$image_url) $image_url = get_post_meta($p_id, 'product_image', true);
+                }
                 $image_alt = get_field('product_image_alt') ?: get_the_title();
                 $card_desc = function_exists('gbh_clean_text_snippet')
                     ? gbh_clean_text_snippet(get_the_excerpt(), 35)

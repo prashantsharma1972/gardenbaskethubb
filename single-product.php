@@ -50,9 +50,13 @@
       $harvesting_guide = get_post_meta($product_id, 'harvesting_guide', true);
       if (!$harvesting_guide && function_exists('get_field')) $harvesting_guide = get_field('harvesting_guide');
 
-      $main_img = get_the_post_thumbnail_url($product_id, 'large');
-      if (!$main_img && function_exists('get_field')) {
-        $main_img = get_field('product_image');
+      if (function_exists('gbh_get_product_main_image_url')) {
+        $main_img = gbh_get_product_main_image_url($product_id, 'large');
+      } else {
+        $main_img = get_the_post_thumbnail_url($product_id, 'large');
+        if (!$main_img && function_exists('get_field')) {
+          $main_img = get_field('product_image');
+        }
       }
 
       $gallery_images = array();

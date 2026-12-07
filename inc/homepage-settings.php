@@ -9,33 +9,48 @@ if (!defined('ABSPATH'))
     exit;
 
 /**
+ * Helper: Get front page ID reliably
+ */
+function gbh_get_front_page_id()
+{
+    $front_id = (int) get_option('page_on_front');
+    if (!$front_id) {
+        $home_page = get_page_by_path('home-page');
+        if ($home_page) {
+            $front_id = (int) $home_page->ID;
+        }
+    }
+    return $front_id;
+}
+
+/**
+ * Helper: Get the currently selected Star Product ID
+ */
+function gbh_get_active_star_product_id()
+{
+    $opt_star_id = (int) get_option('gbh_star_featured_product_id', 0);
+    if ($opt_star_id && get_post_type($opt_star_id) === 'product' && get_post_status($opt_star_id) === 'publish') {
+        return $opt_star_id;
+    }
+
+    $front_id = gbh_get_front_page_id();
+    if ($front_id) {
+        $meta_star_id = (int) get_post_meta($front_id, '_gbh_star_product_id', true);
+        if ($meta_star_id && get_post_type($meta_star_id) === 'product' && get_post_status($meta_star_id) === 'publish') {
+            return $meta_star_id;
+        }
+    }
+
+    return 0;
+}
+
+/**
  * 1. Helper: Get Homepage Star Product Data
  */
 function gbh_get_star_product_data()
 {
-    // Try to get selected product ID from front page meta or global option
-    $front_id = get_option('page_on_front');
-    if (!$front_id) {
-        $home_page = get_page_by_path('home-page');
-        if ($home_page) {
-            $front_id = $home_page->ID;
-        }
-    }
-
-    $star_id = 0;
-    if ($front_id) {
-        $meta_star_id = get_post_meta($front_id, '_gbh_star_product_id', true);
-        if ($meta_star_id) {
-            $star_id = intval($meta_star_id);
-        }
-    }
-
-    if (!$star_id) {
-        $opt_star_id = get_option('gbh_star_featured_product_id');
-        if ($opt_star_id) {
-            $star_id = intval($opt_star_id);
-        }
-    }
+    $front_id = gbh_get_front_page_id();
+    $star_id = gbh_get_active_star_product_id();
 
     // Fallback: search for "Organic Plant Booster" or "Booster"
     if (!$star_id || !get_post($star_id) || get_post_status($star_id) !== 'publish') {
@@ -102,10 +117,12 @@ function gbh_get_star_product_data()
         return $defaults;
     }
 
-    // Overrides from front-page meta (if client set custom text in admin)
-    $custom_badge = $front_id ? get_post_meta($front_id, '_gbh_star_badge', true) : '';
+    // Overrides from product itself or front-page meta
+    $prod_badge = get_post_meta($star_id, '_gbh_star_badge', true);
+    $prod_subtitle = get_post_meta($star_id, '_gbh_star_subtitle', true);
+    $custom_badge = $prod_badge ? $prod_badge : ($front_id ? get_post_meta($front_id, '_gbh_star_badge', true) : '');
     $custom_kicker = $front_id ? get_post_meta($front_id, '_gbh_star_kicker', true) : '';
-    $custom_subtitle = $front_id ? get_post_meta($front_id, '_gbh_star_subtitle', true) : '';
+    $custom_subtitle = $prod_subtitle ? $prod_subtitle : ($front_id ? get_post_meta($front_id, '_gbh_star_subtitle', true) : '');
 
     // Product prices
     $price = get_post_meta($star_id, 'product_price', true);
@@ -117,10 +134,14 @@ function gbh_get_star_product_data()
     $badge = get_post_meta($star_id, 'discount_label', true);
     if (!$badge && function_exists('get_field')) $badge = get_field('discount_label', $star_id);
 
-    // Product thumbnail
-    $img = get_the_post_thumbnail_url($star_id, 'large');
-    if (!$img && function_exists('get_field')) $img = get_field('product_image', $star_id);
-    if (!$img) $img = get_post_meta($star_id, 'product_image', true);
+    // Product thumbnail (Featured Image -> product_image -> product_image_1 fallback)
+    if (function_exists('gbh_get_product_main_image_url')) {
+        $img = gbh_get_product_main_image_url($star_id, 'large');
+    } else {
+        $img = get_the_post_thumbnail_url($star_id, 'large');
+        if (!$img && function_exists('get_field')) $img = get_field('product_image', $star_id);
+        if (!$img) $img = get_post_meta($star_id, 'product_image', true);
+    }
 
     $title = get_the_title($star_id);
     $excerpt = get_the_excerpt($star_id);
@@ -229,7 +250,10 @@ function gbh_render_homepage_controls_metabox($post)
 
     wp_nonce_field('gbh_save_home_settings', 'gbh_home_settings_nonce');
 
-    $star_id = get_post_meta($post->ID, '_gbh_star_product_id', true);
+    $star_id = gbh_get_active_star_product_id();
+    if (!$star_id) {
+        $star_id = get_post_meta($post->ID, '_gbh_star_product_id', true);
+    }
     $star_badge = get_post_meta($post->ID, '_gbh_star_badge', true);
     $star_subtitle = get_post_meta($post->ID, '_gbh_star_subtitle', true);
 
@@ -425,4 +449,114 @@ function gbh_save_homepage_controls_meta($post_id)
     }
 }
 add_action('save_post_page', 'gbh_save_homepage_controls_meta');
+
+/**
+ * 5. Direct "Star Product" Checkbox Meta Box on Every Product Edit Screen
+ */
+function gbh_add_product_star_metabox()
+{
+    add_meta_box(
+        'gbh_product_star_control',
+        '⭐ Homepage Star Product',
+        'gbh_render_product_star_metabox',
+        'product',
+        'side',
+        'high'
+    );
+}
+add_action('add_meta_boxes_product', 'gbh_add_product_star_metabox');
+
+function gbh_render_product_star_metabox($post)
+{
+    wp_nonce_field('gbh_save_product_star_meta', 'gbh_product_star_nonce');
+
+    $active_star_id = gbh_get_active_star_product_id();
+    $is_star = ($active_star_id > 0 && $active_star_id === (int) $post->ID);
+    $star_badge = get_post_meta($post->ID, '_gbh_star_badge', true);
+    $star_subtitle = get_post_meta($post->ID, '_gbh_star_subtitle', true);
+    ?>
+    <div style="padding:4px 0;">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-weight:600;cursor:pointer;line-height:1.4;">
+            <input type="checkbox" name="gbh_is_star_product" value="1" <?php checked($is_star); ?> style="margin-top:3px;">
+            <span>Feature as Homepage Star Product</span>
+        </label>
+
+        <?php if ($is_star): ?>
+            <p style="margin:10px 0;padding:8px 10px;background:#edfaef;border-left:3px solid #00a32a;font-size:12px;color:#1d2327;">
+                ✅ Currently active in the Homepage Star Product showcase.
+            </p>
+        <?php elseif ($active_star_id > 0): ?>
+            <p style="margin:10px 0;padding:8px 10px;background:#f6f7f7;border-left:3px solid #72aee6;font-size:12px;color:#50575e;">
+                Current Star Product: <strong><?php echo esc_html(get_the_title($active_star_id)); ?></strong>. Checking this box and updating will replace it.
+            </p>
+        <?php else: ?>
+            <p class="description" style="margin-top:8px;">
+                Check this and click Update/Publish to feature this product in the Homepage Star Product section.
+            </p>
+        <?php endif; ?>
+
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #dcdcde;">
+            <p style="margin:0 0 8px;">
+                <label for="gbh_product_star_badge" style="display:block;font-weight:600;font-size:12px;margin-bottom:4px;">Star Badge Text (Optional)</label>
+                <input type="text" id="gbh_product_star_badge" name="gbh_product_star_badge" value="<?php echo esc_attr($star_badge); ?>" placeholder="⭐ Signature Bestseller" style="width:100%;">
+            </p>
+            <p style="margin:0;">
+                <label for="gbh_product_star_subtitle" style="display:block;font-weight:600;font-size:12px;margin-bottom:4px;">Highlight Subtitle (Optional)</label>
+                <input type="text" id="gbh_product_star_subtitle" name="gbh_product_star_subtitle" value="<?php echo esc_attr($star_subtitle); ?>" placeholder="Defaults to product excerpt" style="width:100%;">
+            </p>
+        </div>
+
+        <p class="description" style="margin-top:10px;font-size:11px;">
+            💡 Title, Price, Excerpt, Description, and <strong>Featured Image</strong> (or Gallery Image 1) are pulled automatically.
+        </p>
+    </div>
+    <?php
+}
+
+function gbh_save_product_star_metabox($post_id)
+{
+    if (!isset($_POST['gbh_product_star_nonce']) || !wp_verify_nonce($_POST['gbh_product_star_nonce'], 'gbh_save_product_star_meta')) {
+        return;
+    }
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+        return;
+    }
+    if (wp_is_post_revision($post_id) || !current_user_can('edit_post', $post_id)) {
+        return;
+    }
+
+    $front_id = gbh_get_front_page_id();
+
+    if (!empty($_POST['gbh_is_star_product'])) {
+        update_option('gbh_star_featured_product_id', (int) $post_id);
+        if ($front_id) {
+            update_post_meta($front_id, '_gbh_star_product_id', (int) $post_id);
+        }
+    } elseif (gbh_get_active_star_product_id() === (int) $post_id) {
+        delete_option('gbh_star_featured_product_id');
+        if ($front_id) {
+            delete_post_meta($front_id, '_gbh_star_product_id');
+        }
+    }
+
+    if (isset($_POST['gbh_product_star_badge'])) {
+        update_post_meta($post_id, '_gbh_star_badge', sanitize_text_field($_POST['gbh_product_star_badge']));
+    }
+    if (isset($_POST['gbh_product_star_subtitle'])) {
+        update_post_meta($post_id, '_gbh_star_subtitle', sanitize_text_field($_POST['gbh_product_star_subtitle']));
+    }
+}
+add_action('save_post_product', 'gbh_save_product_star_metabox');
+
+/**
+ * Show "⭐ Star Product" label in All Products admin list
+ */
+function gbh_mark_star_product_post_state($post_states, $post)
+{
+    if ($post->post_type === 'product' && gbh_get_active_star_product_id() === (int) $post->ID) {
+        $post_states['gbh_star_product'] = '⭐ Star Product';
+    }
+    return $post_states;
+}
+add_filter('display_post_states', 'gbh_mark_star_product_post_state', 10, 2);
 

@@ -21,11 +21,16 @@
           $video_url = get_post_meta($r_id, 'reel_video_url', true) ?: (get_post_meta($r_id, 'video_url', true) ?: get_post_meta($r_id, 'instagram_url', true));
       }
 
-      // Convert standard Instagram reel URL to embed format if needed
+      // Convert standard Instagram / YouTube reel URL to embed format if needed
       $embed_url = $video_url;
-      if ($embed_url && (strpos($embed_url, 'instagram.com/reel/') !== false || strpos($embed_url, 'instagram.com/p/') !== false)) {
-          $clean_ig = rtrim(explode('?', $embed_url)[0], '/');
-          $embed_url = $clean_ig . '/embed';
+      $is_direct_video = false;
+      if ($embed_url && preg_match('#instagram\.com/(?:reel|reels|p)/([A-Za-z0-9_-]+)#i', $embed_url, $ig_m)) {
+          $is_ig_reel = (stripos($embed_url, '/reel') !== false);
+          $embed_url = 'https://www.instagram.com/' . ($is_ig_reel ? 'reel' : 'p') . '/' . $ig_m[1] . '/embed';
+      } elseif ($embed_url && preg_match('#(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})#i', $embed_url, $yt_m)) {
+          $embed_url = 'https://www.youtube.com/embed/' . $yt_m[1];
+      } elseif ($embed_url && preg_match('/\.(mp4|webm|mov)(\?.*)?$/i', $embed_url)) {
+          $is_direct_video = true;
       }
 
       $view_count = '';
@@ -64,7 +69,11 @@
 
           <!-- VIDEO COLUMN -->
           <div class="single-reel-video-col">
-            <?php if ($embed_url): ?>
+            <?php if ($is_direct_video && $embed_url): ?>
+              <div class="single-reel-embed">
+                <video src="<?php echo esc_url($embed_url); ?>" controls playsinline style="width:100%;height:100%;object-fit:cover;"></video>
+              </div>
+            <?php elseif ($embed_url): ?>
               <div class="single-reel-embed">
                 <iframe src="<?php echo esc_url($embed_url); ?>" allowfullscreen frameborder="0" scrolling="no" allowtransparency="true"></iframe>
               </div>
@@ -84,10 +93,15 @@
             <div class="single-reel-body">
               <?php the_content(); ?>
             </div>
-            <div class="single-reel-actions">
+            <div class="single-reel-actions" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
               <a href="/reels/" class="btn-primary">
                 ➔ Explore All Gardening Reels
               </a>
+              <?php if ($video_url): ?>
+                <a href="<?php echo esc_url($video_url); ?>" target="_blank" rel="noopener noreferrer" class="btn-ghost">
+                  Watch Original Reel ↗
+                </a>
+              <?php endif; ?>
             </div>
           </div>
 

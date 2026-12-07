@@ -148,12 +148,16 @@ function gbh_get_cart_data()
         $total_count += $qty;
 
         // Image
-        $img_url = get_the_post_thumbnail_url($product_id, 'gbh-thumb');
-        if (!$img_url && function_exists('get_field')) {
-            $img_url = get_field('product_image', $product_id);
-        }
-        if (!$img_url) {
-            $img_url = get_post_meta($product_id, 'product_image', true);
+        if (function_exists('gbh_get_product_main_image_url')) {
+            $img_url = gbh_get_product_main_image_url($product_id, 'gbh-thumb');
+        } else {
+            $img_url = get_the_post_thumbnail_url($product_id, 'gbh-thumb');
+            if (!$img_url && function_exists('get_field')) {
+                $img_url = get_field('product_image', $product_id);
+            }
+            if (!$img_url) {
+                $img_url = get_post_meta($product_id, 'product_image', true);
+            }
         }
 
         $items[] = array(
@@ -432,11 +436,15 @@ function gbh_ajax_filter_products()
             if (!$discount_label && function_exists('get_field'))
                 $discount_label = get_field('discount_label', $p_id);
 
-            $thumb_url = get_the_post_thumbnail_url($p_id, 'large');
-            if (!$thumb_url && function_exists('get_field'))
-                $thumb_url = get_field('product_image', $p_id);
-            if (!$thumb_url)
-                $thumb_url = get_post_meta($p_id, 'product_image', true);
+            if (function_exists('gbh_get_product_main_image_url')) {
+                $thumb_url = gbh_get_product_main_image_url($p_id, 'large');
+            } else {
+                $thumb_url = get_the_post_thumbnail_url($p_id, 'large');
+                if (!$thumb_url && function_exists('get_field'))
+                    $thumb_url = get_field('product_image', $p_id);
+                if (!$thumb_url)
+                    $thumb_url = get_post_meta($p_id, 'product_image', true);
+            }
             $card_desc = function_exists('gbh_clean_text_snippet')
                 ? gbh_clean_text_snippet(get_the_excerpt(), 35)
                 : wp_trim_words(get_the_excerpt(), 35, '...');

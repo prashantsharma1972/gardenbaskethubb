@@ -39,10 +39,10 @@
                 <input placeholder="Search reels..." type="text" id="search-reels">
               </div>
 
-              <h4>Reel Tag</h4>
+              <h4>Reel Category</h4>
               <div class="filter-container">
                 <?php
-                $reel_cats = get_terms(['taxonomy' => 'reel_tag', 'hide_empty' => false]);
+                $reel_cats = get_terms(['taxonomy' => 'reel_cat', 'hide_empty' => false]);
                 if (!empty($reel_cats) && !is_wp_error($reel_cats)) {
                   foreach ($reel_cats as $cat) {
                     echo '<span class="filter" data-title="' . esc_attr($cat->name) . '" data-id="' . esc_attr($cat->term_id) . '">' . esc_html($cat->name) . '</span>';
@@ -76,11 +76,13 @@
             }
             $style = $thumbnail ? 'background-image: url(' . esc_url($thumbnail) . ');' : 'background: #e0e7df;';
             
-            $terms = get_the_terms($r_id, 'reels_tag');
-            $cat_name = ($terms && !is_wp_error($terms)) ? esc_html($terms[0]->name) : 'Tutorial';
+            $terms = get_the_terms($r_id, 'reel_cat');
+            $cat_name = ($terms && !is_wp_error($terms)) ? esc_html($terms[0]->name) : 'Gardening';
+            $view_count = get_post_meta($r_id, 'reel_view_count', true);
+            $meta_label = $view_count ? $view_count : $cat_name;
             ?>
             
-            <a href="<?php echo esc_url($video_url ? $video_url : get_permalink($r_id)); ?>" class="reel-card" target="_blank"
+            <a href="<?php echo esc_url(get_permalink($r_id)); ?>" class="reel-card"
               style="<?php echo $style; ?>"
               data-reel-id="<?php echo esc_attr($r_id); ?>" 
               data-video-url="<?php echo esc_url($video_url); ?>"
@@ -89,8 +91,8 @@
                 
                 <div class="play">▶</div>
                 <div class="meta">
-                    <h4><?php echo wp_trim_words(get_the_title(), 6, '...'); ?></h4>
-                    <span><?php echo esc_html($cat_name); ?></span>
+                    <h4><?php echo wp_trim_words(get_the_title(), 8, '...'); ?></h4>
+                    <span><?php echo esc_html($meta_label); ?></span>
                 </div>
             </a>
             

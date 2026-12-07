@@ -253,6 +253,65 @@ function gbh_clean_text_snippet($text, $word_limit = 0)
     return $clean;
 }
 
+function gbh_normalize_image_value($val, $size = 'large')
+{
+    if (empty($val)) {
+        return '';
+    }
+    if (is_array($val)) {
+        if (!empty($val['ID']) && $size && !empty($val['sizes'][$size])) {
+            return $val['sizes'][$size];
+        }
+        if (!empty($val['url'])) {
+            return $val['url'];
+        }
+        return '';
+    }
+    if (is_numeric($val)) {
+        $url = wp_get_attachment_image_url((int) $val, $size);
+        return $url ? $url : wp_get_attachment_url((int) $val);
+    }
+    if (is_string($val)) {
+        $val = trim($val);
+        return filter_var($val, FILTER_VALIDATE_URL) || strpos($val, '/wp-content/') === 0 ? $val : '';
+    }
+    return '';
+}
+
+/**
+ * Resolve main product image reliably across Featured Image, product_image, and Gallery Image 1 fallback.
+ */
+function gbh_get_product_main_image_url($product_id, $size = 'large')
+{
+    $product_id = (int) $product_id;
+    if (!$product_id) {
+        return '';
+    }
+
+    $thumb = get_the_post_thumbnail_url($product_id, $size);
+    if ($thumb) {
+        return $thumb;
+    }
+
+    $candidates = array('product_image', 'product_image_1');
+    foreach ($candidates as $meta_key) {
+        if (function_exists('get_field')) {
+            $acf_val = get_field($meta_key, $product_id);
+            $url = gbh_normalize_image_value($acf_val, $size);
+            if ($url) {
+                return $url;
+            }
+        }
+        $raw_val = get_post_meta($product_id, $meta_key, true);
+        $url = gbh_normalize_image_value($raw_val, $size);
+        if ($url) {
+            return $url;
+        }
+    }
+
+    return '';
+}
+
 /**
  * 6. Admin UI Enhancements: Clear Featured Image Box Styling & Product List Thumbnails
  */
@@ -314,10 +373,7 @@ add_filter('manage_product_posts_columns', 'gbh_add_product_admin_columns');
 function gbh_render_product_admin_columns($column, $post_id)
 {
     if ($column === 'gbh_thumb') {
-        $thumb = get_the_post_thumbnail_url($post_id, 'gbh-thumb');
-        if (!$thumb) {
-            $thumb = get_the_post_thumbnail_url($post_id, 'large');
-        }
+        $thumb = gbh_get_product_main_image_url($post_id, 'gbh-thumb');
         if ($thumb) {
             echo '<img src="' . esc_url($thumb) . '" alt="" style="width:44px;height:44px;object-fit:contain;border:1px solid #dcdcde;border-radius:3px;background:#fff;">';
         } else {

@@ -121,9 +121,13 @@
               if (!$hp_badge && function_exists('get_field')) $hp_badge = get_field('discount_label');
 
               // Thumbnail with fallback (uncropped large/full for clear packaging view)
-              $hp_thumb = get_the_post_thumbnail_url($hp_id, 'large');
-              if (!$hp_thumb && function_exists('get_field')) $hp_thumb = get_field('product_image');
-              if (!$hp_thumb) $hp_thumb = get_post_meta($hp_id, 'product_image', true);
+              if (function_exists('gbh_get_product_main_image_url')) {
+                  $hp_thumb = gbh_get_product_main_image_url($hp_id, 'large');
+              } else {
+                  $hp_thumb = get_the_post_thumbnail_url($hp_id, 'large');
+                  if (!$hp_thumb && function_exists('get_field')) $hp_thumb = get_field('product_image');
+                  if (!$hp_thumb) $hp_thumb = get_post_meta($hp_id, 'product_image', true);
+              }
 
               // Product category taxonomy label
               $hp_terms = get_the_terms($hp_id, 'product_cat');
@@ -369,13 +373,40 @@
 
         <div class="reels-grid">
           <?php
-          $home_reels = new WP_Query(array(
+          $pinned_reels_ids = get_posts(array(
             'post_type'      => 'reels',
             'posts_per_page' => 5,
             'post_status'    => 'publish',
+            'meta_key'       => '_gbh_reel_featured',
+            'meta_value'     => '1',
             'orderby'        => 'date',
             'order'          => 'DESC',
+            'fields'         => 'ids',
           ));
+
+          $reel_ids = is_array($pinned_reels_ids) ? $pinned_reels_ids : array();
+          if (count($reel_ids) < 5) {
+            $more_reels_ids = get_posts(array(
+              'post_type'      => 'reels',
+              'posts_per_page' => 5 - count($reel_ids),
+              'post_status'    => 'publish',
+              'post__not_in'   => $reel_ids,
+              'orderby'        => 'date',
+              'order'          => 'DESC',
+              'fields'         => 'ids',
+            ));
+            if (is_array($more_reels_ids)) {
+              $reel_ids = array_merge($reel_ids, $more_reels_ids);
+            }
+          }
+
+          $home_reels = !empty($reel_ids) ? new WP_Query(array(
+            'post_type'      => 'reels',
+            'post__in'       => $reel_ids,
+            'orderby'        => 'post__in',
+            'posts_per_page' => 5,
+            'post_status'    => 'publish',
+          )) : new WP_Query(array('post_type' => 'reels', 'post__in' => array(0)));
 
           if ($home_reels->have_posts()):
             $reel_classes = array('r1', 'r2', 'r3', 'r4', 'r5');
@@ -388,7 +419,12 @@
               if (!$hr_views) $hr_views = get_post_meta($hr_id, 'view_count', true);
 
               $hr_thumb = get_the_post_thumbnail_url($hr_id, 'gbh-card');
-              if (!$hr_thumb && function_exists('get_field')) $hr_thumb = get_field('product_image');
+              if (!$hr_thumb) $hr_thumb = get_the_post_thumbnail_url($hr_id, 'large');
+              if (!$hr_thumb && function_exists('get_field')) {
+                $hr_thumb = get_field('thumbnail_image', $hr_id) ?: (get_field('product_image', $hr_id) ?: get_field('banner_image', $hr_id));
+              }
+
+              $hr_sub = $hr_views ? $hr_views : wp_trim_words(wp_strip_all_tags(get_the_excerpt() ?: get_the_content()), 7, '...');
 
               $hr_class = isset($reel_classes[$reel_index]) ? $reel_classes[$reel_index] : 'r1';
               $reel_index++;
@@ -398,14 +434,14 @@
                 <?php if ($hr_thumb): ?>
                   <img src="<?php echo esc_url($hr_thumb); ?>" alt="<?php the_title_attribute(); ?>"
                        loading="lazy"
-                       style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;opacity:0.55;">
+                       style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;opacity:0.65;">
                 <?php else: ?>
                   <div style="position:absolute;inset:0;width:100%;height:100%;background:#e0e7df;border-radius:inherit;opacity:0.55;"></div>
                 <?php endif; ?>
                 <div class="play">▶️</div>
                 <div class="meta">
                   <h4><?php the_title(); ?></h4>
-                  <?php if ($hr_views): ?><span><?php echo esc_html($hr_views); ?></span><?php endif; ?>
+                  <?php if ($hr_sub): ?><span><?php echo esc_html($hr_sub); ?></span><?php endif; ?>
                 </div>
               </a>
             <?php endwhile;
