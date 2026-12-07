@@ -4,12 +4,54 @@ import './location-manager.js';
     'use strict';
 
     // ============================================================
-    // CART COUNT BADGE — Sync on every page load via AJAX
-    // Fixes the issue where navigating between pages shows stale
-    // PHP-rendered count instead of the live session cart count.
+    // LAZY SECTION BACKGROUNDS — Defer below-the-fold data-bg images
+    // ============================================================
+    function initLazyBackgrounds() {
+        var lazySections = document.querySelectorAll('[data-bg]');
+        if (!lazySections.length) return;
+
+        function applyBg(el) {
+            var bg = el.getAttribute('data-bg');
+            if (bg) {
+                el.style.backgroundImage = "url('" + bg + "')";
+                el.removeAttribute('data-bg');
+            }
+        }
+
+        if (!('IntersectionObserver' in window)) {
+            for (var i = 0; i < lazySections.length; i++) applyBg(lazySections[i]);
+            return;
+        }
+
+        var observer = new IntersectionObserver(function(entries, obs) {
+            entries.forEach(function(entry) {
+                if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight + 300) {
+                    applyBg(entry.target);
+                    obs.unobserve(entry.target);
+                }
+            });
+        }, { rootMargin: '300px 0px' });
+
+        lazySections.forEach(function(el) {
+            observer.observe(el);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initLazyBackgrounds);
+    } else {
+        initLazyBackgrounds();
+    }
+
+    // ============================================================
+    // CART COUNT BADGE — Sync only when cart/session cookie exists
+    // Avoids unnecessary admin-ajax.php PHP boots on clean page views.
     // ============================================================
     $(document).ready(function() {
         if (typeof gbh_ajax_obj === 'undefined') return;
+        if (document.cookie.indexOf('gbh_cart_cookie=') === -1 && document.cookie.indexOf('PHPSESSID=') === -1) {
+            return;
+        }
 
         $.ajax({
             url: gbh_ajax_obj.ajax_url,
@@ -19,8 +61,10 @@ import './location-manager.js';
                 nonce: gbh_ajax_obj.nonce
             },
             success: function(res) {
-                if (res.success && res.data && res.data.cart) {
-                    var count = res.data.cart.total_count || 0;
+                if (res && res.success && res.data) {
+                    var count = typeof res.data.total_count !== 'undefined'
+                        ? res.data.total_count
+                        : (res.data.cart && res.data.cart.total_count ? res.data.cart.total_count : 0);
                     $('.cart-count-badge').text(count);
                 }
             }

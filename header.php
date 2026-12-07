@@ -3,18 +3,12 @@
 $cart_data = gbh_get_cart_data();
 $cart_count = $cart_data['total_count'];
 ?>
+<link rel="icon" type="image/png" href="<?php echo esc_url(get_template_directory_uri() . '/assets/images/favicon.png'); ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<?php if (is_singular('product')): ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
-<script>
-    function loadJS(FILE_URL, defer = true) {
-        let scriptEle = document.createElement("script");
-        scriptEle.setAttribute("src", FILE_URL);
-        scriptEle.setAttribute("type", "text/javascript");
-        scriptEle.setAttribute("defer", defer);
-        document.head.appendChild(scriptEle);
-    }
-</script>
+<?php endif; ?>
 
 <?php wp_head(); ?>
 
@@ -28,8 +22,8 @@ $cart_count = $cart_data['total_count'];
      ============================================================ -->
     <nav>
         <a href="<?php echo esc_url(home_url('/')); ?>" class="nav-logo" title="Garden Basket Hub">
-            <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/garden-basket-hub-logo.png'); ?>"
-                alt="Garden Basket Hub" class="site-logo-img">
+            <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/garden-basket-hub-logo.webp'); ?>"
+                alt="Garden Basket Hub" class="site-logo-img" width="73" height="48" fetchpriority="high" decoding="async">
         </a>
 
         <!-- Desktop Links -->
@@ -184,8 +178,8 @@ $cart_count = $cart_data['total_count'];
     <div id="gbh-mobile-drawer" class="mobile-drawer">
         <div class="mobile-drawer-header">
             <a href="<?php echo esc_url(home_url('/')); ?>" class="nav-logo" title="Garden Basket Hub">
-                <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/garden-basket-hub-logo.png'); ?>"
-                    alt="Garden Basket Hub" class="site-logo-img">
+                <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/garden-basket-hub-logo.webp'); ?>"
+                    alt="Garden Basket Hub" class="site-logo-img" width="73" height="48" loading="lazy" decoding="async">
             </a>
             <button id="gbh-mobile-close" class="mobile-close" aria-label="Close Menu">&times;</button>
         </div>

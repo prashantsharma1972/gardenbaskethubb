@@ -179,35 +179,23 @@ add_filter('show_admin_bar', '__return_false');
    ============================================================ */
 function gbh_enqueue_assets()
 {
-    // 1. Google Fonts
-    wp_enqueue_style(
-        'gbh-google-fonts',
-        'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap',
-        array(),
-        null
-    );
-
-    // 2. Master Theme Stylesheet
-    wp_enqueue_style(
-        'gbh-main-style',
-        get_stylesheet_uri(),
-        array('gbh-google-fonts'),
-        filemtime(GBH_THEME_DIR . '/style.css')
-    );
-
-    // 3. jQuery
+    // 1. jQuery (dequeue unused jquery-migrate on public pages for faster FCP/LCP)
     wp_enqueue_script('jquery');
 
     if (!is_admin()) {
         wp_deregister_script('heartbeat');
+        wp_dequeue_style('wp-block-library');
+        wp_dequeue_style('wp-block-library-theme');
+        wp_dequeue_style('classic-theme-styles');
+        wp_dequeue_style('global-styles');
     }
 
-    // 4. Razorpay Checkout Script (Load only where Checkout / Express Buy Now can trigger)
+    // 2. Razorpay Checkout Script (Load only where Checkout / Express Buy Now can trigger)
     if (is_page('checkout') || is_page('cart') || is_singular('product')) {
         wp_enqueue_script('razorpay-checkout', 'https://checkout.razorpay.com/v1/checkout.js', array(), null, true);
     }
 
-    // 5. Global settings for Webpack JS
+    // 3. Global settings for Webpack JS
     wp_add_inline_script('jquery', '
         window.gbh_ajax_obj = {
             ajax_url: "' . admin_url('admin-ajax.php') . '",
@@ -221,6 +209,23 @@ function gbh_enqueue_assets()
     ', 'before');
 }
 add_action('wp_enqueue_scripts', 'gbh_enqueue_assets');
+
+// Load Google Fonts non-blocking so fonts never delay First Contentful Paint
+add_action('wp_head', function () {
+    $font_url = 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap';
+    echo '<link rel="preload" as="style" href="' . esc_url($font_url) . '" onload="this.onload=null;this.rel=\'stylesheet\'">' . "\n";
+    echo '<noscript><link rel="stylesheet" href="' . esc_url($font_url) . '"></noscript>' . "\n";
+}, 2);
+
+// Remove unused jquery-migrate on frontend pages
+add_action('wp_default_scripts', function ($scripts) {
+    if (!is_admin() && isset($scripts->registered['jquery'])) {
+        $script = $scripts->registered['jquery'];
+        if ($script->deps) {
+            $script->deps = array_diff($script->deps, array('jquery-migrate'));
+        }
+    }
+});
 
 
 

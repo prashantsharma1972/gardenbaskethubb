@@ -1,10 +1,6 @@
 // Garden Basket Hub — Header Navigation Utility
 import './main.js';
 import './global.js';
-import AOS from 'aos';
-if (typeof AOS !== 'undefined') {
-    AOS.init();
-}
 
 document.addEventListener('DOMContentLoaded', () => {
     const toggleBtn = document.getElementById('gbh-mobile-toggle');

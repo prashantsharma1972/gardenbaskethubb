@@ -10,6 +10,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preload" as="image" href="/wp-content/uploads/2026/10/hero-gardening-sunflowers-bg.webp" fetchpriority="high">
   <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/frontPage/frontPage.css?a1">
   <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/frontPage/frontPage.css?a1">
   <script type="module" defer fetchpriority="low"
@@ -40,7 +41,7 @@
     <!-- ============================================================
      FEATURED CATEGORIES (CR §4.2)
      ============================================================ -->
-    <section class="platform-services home-categories-section" style="background-image: url('/wp-content/uploads/2026/10/section-climbing-ivy-vine-bg.webp');">
+    <section class="platform-services home-categories-section" data-bg="/wp-content/uploads/2026/10/section-climbing-ivy-vine-bg.webp">
       <div class="container">
         <p class="section-label">Browse by category</p>
         <h2 class="section-title">Everything for your home garden</h2>
@@ -82,7 +83,7 @@
     <!-- ============================================================
      FEATURED PRODUCTS — DYNAMIC FROM WORDPRESS CPT (6 Recent) (CR §4.2)
      ============================================================ -->
-    <section class="experience section-sand home-bestsellers-section" style="background-image: url('/wp-content/uploads/2026/10/section-potted-plants-balcony-bg.webp');">
+    <section class="experience section-sand home-bestsellers-section" data-bg="/wp-content/uploads/2026/10/section-potted-plants-balcony-bg.webp">
       <div class="container">
         <div class="section-header">
           <div>
@@ -120,11 +121,11 @@
               $hp_badge = get_post_meta($hp_id, 'discount_label', true);
               if (!$hp_badge && function_exists('get_field')) $hp_badge = get_field('discount_label');
 
-              // Thumbnail with fallback (uncropped large/full for clear packaging view)
+              // Thumbnail with fallback (cropped card size for fast grid rendering)
               if (function_exists('gbh_get_product_main_image_url')) {
-                  $hp_thumb = gbh_get_product_main_image_url($hp_id, 'large');
+                  $hp_thumb = gbh_get_product_main_image_url($hp_id, 'gbh-card');
               } else {
-                  $hp_thumb = get_the_post_thumbnail_url($hp_id, 'large');
+                  $hp_thumb = get_the_post_thumbnail_url($hp_id, 'gbh-card');
                   if (!$hp_thumb && function_exists('get_field')) $hp_thumb = get_field('product_image');
                   if (!$hp_thumb) $hp_thumb = get_post_meta($hp_id, 'product_image', true);
               }
@@ -254,7 +255,7 @@
       $save_amt = $has_discount ? round(floatval($star_price) - floatval($star_offer)) : 0;
       $save_pct = ($has_discount && floatval($star_price) > 0) ? round(($save_amt / floatval($star_price)) * 100) : 0;
       ?>
-    <section class="star-product-section" id="gbh-star-booster" style="background-image: url('/wp-content/uploads/2026/10/section-bougainvillea-floral-bg.webp');">
+    <section class="star-product-section" id="gbh-star-booster" data-bg="/wp-content/uploads/2026/10/section-bougainvillea-floral-bg.webp">
       <div class="container">
         <div class="star-product-card">
           <div class="star-product-grid">
@@ -342,11 +343,11 @@
               <div class="star-action-bar">
                 <?php if ($curr_price !== ''): ?>
                   <div class="star-qty-selector">
-                    <label>Quantity</label>
+                    <label for="star-booster-qty">Quantity</label>
                     <div class="qty-stepper star-stepper">
-                      <button type="button" class="qty-minus" id="star-qty-minus">−</button>
-                      <input type="number" id="star-booster-qty" value="1" min="1" max="50" readonly>
-                      <button type="button" class="qty-plus" id="star-qty-plus">+</button>
+                      <button type="button" class="qty-minus" id="star-qty-minus" aria-label="Decrease quantity">−</button>
+                      <input type="number" id="star-booster-qty" value="1" min="1" max="50" readonly aria-label="Quantity">
+                      <button type="button" class="qty-plus" id="star-qty-plus" aria-label="Increase quantity">+</button>
                     </div>
                   </div>
 
@@ -470,7 +471,7 @@
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                 </div>
                 <div class="meta">
-                  <h4><?php echo esc_html($hr_title); ?></h4>
+                  <h3><?php echo esc_html($hr_title); ?></h3>
                   <?php if ($hr_sub): ?><span><?php echo esc_html($hr_sub); ?></span><?php endif; ?>
                 </div>
               </a>
@@ -481,19 +482,19 @@
             <!-- Static Fallback Reel Cards if DB empty -->
             <a href="/reels/" class="reel-card r1">
               <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
-              <div class="meta"><h4>Monsoon gardening tips</h4><span>Quick Guide</span></div>
+              <div class="meta"><h3>Monsoon gardening tips</h3><span>Quick Guide</span></div>
             </a>
             <a href="/reels/" class="reel-card r2">
               <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
-              <div class="meta"><h4>How to repot your plant</h4><span>Quick Guide</span></div>
+              <div class="meta"><h3>How to repot your plant</h3><span>Quick Guide</span></div>
             </a>
             <a href="/reels/" class="reel-card r3">
               <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
-              <div class="meta"><h4>Terracotta pots from Jaipur</h4><span>Quick Guide</span></div>
+              <div class="meta"><h3>Terracotta pots from Jaipur</h3><span>Quick Guide</span></div>
             </a>
             <a href="/reels/" class="reel-card r4">
               <div class="play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div>
-              <div class="meta"><h4>Seed saving 101</h4><span>Quick Guide</span></div>
+              <div class="meta"><h3>Seed saving 101</h3><span>Quick Guide</span></div>
             </a>
           <?php endif; ?>
         </div>
@@ -590,7 +591,7 @@
     <!-- ============================================================
      WHY JAIPUR GARDENERS TRUST US (CR §4.2)
      ============================================================ -->
-    <section class="experience section-sand home-trust-section" style="background-image: url('/wp-content/uploads/2026/10/section-white-jasmine-planters-bg.webp');">
+    <section class="experience section-sand home-trust-section" data-bg="/wp-content/uploads/2026/10/section-white-jasmine-planters-bg.webp">
       <div class="container">
         <div class="section-header-center">
           <p class="section-label">Jaipur Nursery Standards</p>
@@ -724,7 +725,7 @@
                   <div class="product-category" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span><?php echo get_the_date('M j, Y'); ?></span>
                     <?php if ($fb_cat_name): ?>
-                      <span style="background:var(--sprout);color:var(--leaf);padding:2px 8px;border-radius:999px;font-size:0.72rem;font-family:var(--f-mono);text-transform:uppercase;letter-spacing:0.06em;"><?php echo esc_html($fb_cat_name); ?></span>
+                      <span style="background:#e8f2e6;color:#1f4d1b;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-family:var(--f-mono);text-transform:uppercase;letter-spacing:0.06em;"><?php echo esc_html($fb_cat_name); ?></span>
                     <?php endif; ?>
                     <?php if ($fb_read_time): ?>
                       <span style="font-family:var(--f-mono);font-size:0.72rem;color:var(--clay);">📖 <?php echo esc_html($fb_read_time); ?></span>

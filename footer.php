@@ -5,15 +5,15 @@
     <div class="footer-top">
         <div class="footer-brand">
             <a href="<?php echo esc_url(home_url('/')); ?>" class="footer-logo-badge" title="Garden Basket Hub">
-                <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/garden-basket-hub-logo.png'); ?>"
-                    alt="Garden Basket Hub" class="footer-logo-img">
+                <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/garden-basket-hub-logo.webp'); ?>"
+                    alt="Garden Basket Hub" class="footer-logo-img" width="73" height="48" loading="lazy" decoding="async">
             </a>
             <p>Rooted in Jaipur since 2019. Growing healthy plants, heirloom seeds, and green spaces one garden at a
                 time.</p>
         </div>
 
         <div class="footer-col">
-            <h4>Shop Essentials</h4>
+            <p class="footer-col-title">Shop Essentials</p>
             <ul>
                 <li><a href="/shop/">Seeds</a></li>
                 <li><a href="/shop/">Saplings</a></li>
@@ -23,7 +23,7 @@
             </ul>
         </div>
         <div class="footer-col">
-            <h4>Information</h4>
+            <p class="footer-col-title">Information</p>
             <ul>
                 <li><a href="#track-order" class="open-track-modal-btn">🚚 Track Your Order</a></li>
                 <li><a href="/about-us/">Our Story (Est. 2019)</a></li>
@@ -35,7 +35,7 @@
             </ul>
         </div>
         <div class="footer-col">
-            <h4>Contact our Shop</h4>
+            <p class="footer-col-title">Contact our Shop</p>
             <ul>
                 <li><a href="https://wa.me/919414216343?text=Hi%20Garden%20Basket%20Hub!" target="_blank"
                         rel="noopener noreferrer">WhatsApp: +91 9414216343</a></li>
@@ -193,7 +193,9 @@
     }
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js?a1"></script>
+<?php if (is_singular('product')): ?>
+<script defer src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js?a1"></script>
+<?php endif; ?>
 <?php wp_footer(); ?>
 </body>
 

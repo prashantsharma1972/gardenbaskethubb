@@ -99,7 +99,7 @@
                     </svg>
                   </div>
                   <div class="meta">
-                    <h4><?php echo esc_html(wp_trim_words($r_title, 8, '...')); ?></h4>
+                    <h3><?php echo esc_html(wp_trim_words($r_title, 8, '...')); ?></h3>
                     <?php if ($meta_label): ?><span><?php echo esc_html($meta_label); ?></span><?php endif; ?>
                   </div>
                 </a>

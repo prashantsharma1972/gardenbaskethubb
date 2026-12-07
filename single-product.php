@@ -191,11 +191,11 @@
               <?php if ($pdp_display_price !== ''): ?>
                   <div class="pdp-options">
                     <div class="qty-row">
-                      <label>Qty</label>
+                      <label for="pdp-qty-input">Qty</label>
                       <div class="qty-stepper">
-                        <button type="button" class="qty-minus">−</button>
-                        <input type="number" value="1" min="1" max="99">
-                        <button type="button" class="qty-plus">+</button>
+                        <button type="button" class="qty-minus" aria-label="Decrease quantity">−</button>
+                        <input type="number" id="pdp-qty-input" value="1" min="1" max="99" aria-label="Quantity">
+                        <button type="button" class="qty-plus" aria-label="Increase quantity">+</button>
                       </div>
                     </div>
                   </div>
