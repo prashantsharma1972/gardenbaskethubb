@@ -196,7 +196,7 @@
                       data-is-sapling="<?php echo $is_jaipur_only ? '1' : '0'; ?>"
                       data-category="<?php echo esc_attr($cat_filter_attr); ?>"
                       data-title="<?php echo esc_attr(strtolower($title)); ?>"
-                      data-price="<?php echo esc_attr($has_discount ? $offer_price : ($price ? $price : ($offer_price ? $offer_price : 199))); ?>"
+                      data-price="<?php echo esc_attr($has_discount ? $offer_price : ($price ? $price : ($offer_price ? $offer_price : 0))); ?>"
                       data-date="<?php echo get_the_time('U', $p_id); ?>" data-permalink="<?php the_permalink(); ?>">
 
                       <div class="product-img">

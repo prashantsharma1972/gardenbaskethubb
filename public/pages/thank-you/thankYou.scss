@@ -1,47 +1,72 @@
-@import '../../scss-utilities/breakpoints';
 @import '../../scss-utilities/base';
 @import '../../scss-utilities/header';
+@import '../../scss-utilities/breakpoints';
 @import '../../scss-utilities/footer';
 
 /* ============================================================
    THANK YOU / ORDER CONFIRMATION 2-COLUMN PREMIUM COMPACT LAYOUT
    ============================================================ */
+.thankyou-main {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    display: block;
+}
+
 .thankyou-section {
-    padding-top: 130px;
-    padding-bottom: 60px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 120px 24px 60px !important;
     min-height: calc(100vh - 100px);
     display: flex;
     align-items: center;
     justify-content: center;
     background: var(--sand, #F5EFE6);
+    overflow-x: hidden;
 
-    @include mobile {
-        padding-top: 110px;
-        padding-bottom: 40px;
+    @media (max-width: 768px) {
+        padding: 96px 14px 40px !important;
         align-items: flex-start;
+    }
+
+    @media (max-width: 500px) {
+        padding: 30px 12px 36px !important;
     }
 }
 
 .thankyou-layout-card {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     gap: 36px;
     max-width: 1060px;
-    width: 92%;
-    margin: 20px auto;
+    width: 100%;
+    margin: 0 auto;
     background: #FFFFFF;
     border-radius: 20px;
     padding: 38px 42px;
     box-shadow: 0 12px 36px rgba(44, 26, 14, 0.08);
     border: 1px solid rgba(44, 26, 14, 0.06);
     box-sizing: border-box;
+    overflow: hidden;
 
     @media (max-width: 960px) {
-        grid-template-columns: 1fr;
-        padding: 28px 20px;
-        gap: 28px;
-        width: 94%;
-        margin: 10px auto;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 26px 20px;
+        gap: 24px;
+        width: 100%;
+        border-radius: 16px;
+    }
+
+    @media (max-width: 500px) {
+        padding: 20px 14px;
+        gap: 20px;
+        border-radius: 14px;
+    }
+
+    &.thankyou-empty-card {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 680px;
     }
 }
 
@@ -50,13 +75,16 @@
     display: flex;
     flex-direction: column;
     text-align: left;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .thankyou-header-status {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     margin-bottom: 12px;
+    flex-wrap: wrap;
 }
 
 .thankyou-icon {
@@ -121,9 +149,12 @@
     color: var(--soil, #2C1A0E);
     margin: 4px 0 10px 0;
     line-height: 1.2;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 
-    @include mobile {
-        font-size: 1.6rem;
+    @media (max-width: 600px) {
+        font-size: 1.5rem !important;
+        line-height: 1.25 !important;
     }
 }
 
@@ -132,12 +163,24 @@
     color: var(--clay, #7A6050);
     line-height: 1.55;
     margin-bottom: 22px;
+    overflow-wrap: anywhere;
+
+    @media (max-width: 600px) {
+        font-size: 0.9rem !important;
+        line-height: 1.5 !important;
+        margin-bottom: 18px;
+    }
 
     .email-note {
         display: block;
         margin-top: 4px;
         font-size: 0.88rem;
         color: var(--soil, #2C1A0E);
+        overflow-wrap: anywhere;
+
+        @media (max-width: 600px) {
+            font-size: 0.84rem;
+        }
     }
 }
 
@@ -147,6 +190,7 @@
     align-items: center;
     justify-content: space-between;
     margin: 4px 0 24px 0;
+    width: 100%;
     max-width: 440px;
     position: relative;
 
@@ -156,6 +200,12 @@
         align-items: center;
         z-index: 2;
         width: 80px;
+        flex-shrink: 0;
+
+        @media (max-width: 500px) {
+            width: auto;
+            min-width: 64px;
+        }
 
         .tracker-circle {
             width: 34px;
@@ -180,6 +230,10 @@
             text-align: center;
             text-transform: uppercase;
             letter-spacing: 0.4px;
+
+            @media (max-width: 500px) {
+                font-size: 0.62rem;
+            }
         }
 
         &.step-completed .tracker-circle {
@@ -207,6 +261,10 @@
         background: #e5e7eb;
         margin: 0 -8px 20px;
         z-index: 1;
+
+        @media (max-width: 500px) {
+            margin: 0 2px 20px;
+        }
 
         &.active {
             background: var(--leaf, #3A6B35);
@@ -283,6 +341,13 @@
     gap: 12px;
     align-items: center;
     flex-wrap: wrap;
+    width: 100%;
+
+    @media (max-width: 600px) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
 
     .btn-primary {
         padding: 11px 24px;
@@ -296,6 +361,12 @@
         background: var(--soil, #2C1A0E);
         color: #FFFFFF;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+        box-sizing: border-box;
+
+        @media (max-width: 600px) {
+            width: 100%;
+            text-align: center;
+        }
 
         &:hover {
             transform: translateY(-2px);
@@ -317,6 +388,8 @@
 .thankyou-col-right {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .receipt-box {
@@ -325,6 +398,13 @@
     border-radius: 16px;
     padding: 24px 22px;
     box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+
+    @media (max-width: 500px) {
+        padding: 18px 14px;
+        border-radius: 12px;
+    }
 }
 
 .receipt-heading {
@@ -404,9 +484,11 @@
             font-weight: 600;
             color: var(--soil, #2C1A0E);
             line-height: 1.3;
-            white-space: nowrap;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
-            text-overflow: ellipsis;
+            overflow-wrap: anywhere;
         }
 
         .item-qty-tag {
@@ -435,6 +517,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 10px;
         font-size: 0.84rem;
         color: var(--clay, #7A6050);
         margin-bottom: 8px;
@@ -442,6 +525,7 @@
         .val-payment {
             color: var(--soil, #2C1A0E);
             font-weight: 600;
+            text-align: right;
         }
 
         .val-ref {
@@ -451,6 +535,8 @@
             background: rgba(44, 26, 14, 0.05);
             padding: 2px 6px;
             border-radius: 4px;
+            word-break: break-all;
+            text-align: right;
         }
 
         .val-free {

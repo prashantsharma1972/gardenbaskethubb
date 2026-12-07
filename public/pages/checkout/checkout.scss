@@ -6,9 +6,18 @@
 /* CHECKOUT */
 .checkout-layout {
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     gap: 48px;
     align-items: flex-start;
+    max-width: 100%;
+}
+
+.checkout-form,
+.checkout-layout .cart-summary {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .checkout-form .step {
@@ -28,6 +37,7 @@
 .checkout-form h3 .num {
     width: 30px;
     height: 30px;
+    flex-shrink: 0;
     background: var(--leaf);
     color: var(--white);
     border-radius: 50%;
@@ -40,12 +50,17 @@
 
 .form-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
 }
 
 .form-grid .full {
     grid-column: span 2;
+}
+
+.form-group {
+    min-width: 0;
+    width: 100%;
 }
 
 .form-group label {
@@ -62,6 +77,9 @@
 .form-group select,
 .form-group textarea {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     padding: 12px 14px;
     border: 1px solid rgba(44, 26, 14, 0.2);
     border-radius: 2px;
@@ -79,13 +97,21 @@
 
 .pay-option {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     padding: 14px 18px;
     border: 1px solid rgba(44, 26, 14, 0.2);
     border-radius: 3px;
     margin-bottom: 10px;
     cursor: pointer;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+
+    > div {
+        min-width: 0;
+        flex: 1;
+    }
 }
 
 .pay-option.selected {
@@ -95,6 +121,7 @@
 
 .pay-option .ic {
     font-size: 1.4rem;
+    flex-shrink: 0;
 }
 
 .pay-option .label {
@@ -107,8 +134,58 @@
     color: var(--clay);
 }
 
-@media (max-width:900px) {
+@media (max-width: 900px) {
     .checkout-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
+
+    .checkout-layout .cart-summary {
+        position: static;
+        padding: 24px 18px;
+    }
+}
+
+@media (max-width: 600px) {
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .form-grid .full {
+        grid-column: span 1;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        font-size: 16px !important;
+    }
+
+    .checkout-form .step {
+        margin-bottom: 26px;
+    }
+
+    .checkout-form h3 {
+        font-size: 1.2rem !important;
+    }
+
+    .pay-option {
+        padding: 12px 14px;
+    }
+
+    .checkout-layout .cart-summary .row {
+        gap: 12px;
+        align-items: flex-start;
+
+        span:first-child {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        span:last-child {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
     }
 }

@@ -46,31 +46,31 @@
         <h2 class="section-title">Everything for your home garden</h2>
 
         <div class="cat-grid-wrapper">
-          <a href="/shop/" class="cat-card">
+          <a href="/shop/?category=seeds" class="cat-card">
             <div class="cat-icon">🌱</div>
             <h3 class="cat-title">Seeds</h3>
             <span class="cat-meta">120+ Varieties</span>
           </a>
 
-          <a href="/shop/" class="cat-card">
+          <a href="/shop/?category=saplings" class="cat-card">
             <div class="cat-icon">🌿</div>
             <h3 class="cat-title">Saplings</h3>
             <span class="cat-meta">Jaipur Only</span>
           </a>
 
-          <a href="/shop/" class="cat-card">
+          <a href="/shop/?category=manures-fertilizers" class="cat-card">
             <div class="cat-icon">🪴</div>
             <h3 class="cat-title">Compost &amp; Soil</h3>
             <span class="cat-meta">100% Organic</span>
           </a>
 
-          <a href="/shop/" class="cat-card">
+          <a href="/shop/?category=tools" class="cat-card">
             <div class="cat-icon">🛠️</div>
             <h3 class="cat-title">Tools</h3>
             <span class="cat-meta">Durable Kits</span>
           </a>
 
-          <a href="/shop/" class="cat-card">
+          <a href="/shop/?category=pots" class="cat-card">
             <div class="cat-icon">🌸</div>
             <h3 class="cat-title">Pots &amp; Planters</h3>
             <span class="cat-meta">Terracotta &amp; Plastic</span>

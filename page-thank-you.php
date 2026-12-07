@@ -9,13 +9,21 @@
   <script type="module" defer fetchpriority="low"
     src="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.bundle.js?a1"></script>
   <?php get_header(); ?>
-  <main class="main--container">
+  <main class="thankyou-main">
     <?php
-    $order_id = isset($_GET['order_id']) ? intval($_GET['order_id']) : 0;
-    $order_num = isset($_GET['order_num']) ? sanitize_text_field($_GET['order_num']) : '';
+    $order_id = isset($_GET['order_id']) ? absint($_GET['order_id']) : 0;
+    $order_num = isset($_GET['order_num']) ? sanitize_text_field(wp_unslash($_GET['order_num'])) : '';
+    $has_valid_order = false;
 
-    if ($order_id) {
-      $order_num = $order_num ?: get_post_meta($order_id, '_gbh_order_num', true);
+    if ($order_id > 0 && get_post_type($order_id) === 'gbh_order' && get_post_status($order_id) === 'publish') {
+      $stored_order_num = strval(get_post_meta($order_id, '_gbh_order_num', true));
+      if ($stored_order_num !== '' && $order_num !== '' && strcasecmp(trim($order_num), trim($stored_order_num)) === 0) {
+        $has_valid_order = true;
+        $order_num = $stored_order_num;
+      }
+    }
+
+    if ($has_valid_order):
       $customer_name = get_post_meta($order_id, '_customer_name', true) ?: get_post_meta($order_id, '_gbh_customer_name', true) ?: 'Valued Gardener';
       $customer_email = get_post_meta($order_id, '_customer_email', true) ?: get_post_meta($order_id, '_gbh_email', true);
       $customer_phone = get_post_meta($order_id, '_customer_phone', true) ?: get_post_meta($order_id, '_gbh_phone', true);
@@ -35,38 +43,8 @@
         $raw_items = get_post_meta($order_id, '_gbh_order_items', true);
         $items = $raw_items ? json_decode($raw_items, true) : array();
       }
-    } else {
-      $order_num = 'GBH-89214';
-      $customer_name = 'Gardener';
-      $customer_email = 'customer@gardenbaskethubb.com';
-      $customer_phone = '+91 98765 43210';
-      $shipping_address = 'C-Scheme, Ashok Nagar';
-      $city = 'Jaipur';
-      $pincode = '302001';
-      $delivery_slot = 'Same-Day Jaipur Delivery (4 PM – 7 PM)';
-      $payment_method = 'UPI / Razorpay';
-      $payment_status = 'Paid';
-      $total_amount = '1125';
-      $paid_amount = '1125';
-      $razorpay_payment_id = 'pay_simulated123';
-      $is_test = false;
-      $items = array(
-        array(
-          'title' => 'Monstera Deliciosa (Swiss Cheese Plant)',
-          'quantity' => 1,
-          'price' => 499,
-          'image' => ''
-        ),
-        array(
-          'title' => 'Organic Vermicompost & Potting Soil Mix',
-          'quantity' => 2,
-          'price' => 299,
-          'image' => ''
-        )
-      );
-    }
-    $is_cod = (strtolower($payment_method) === 'cod' || stripos($payment_method, 'cash on delivery') !== false);
-    ?>
+      $is_cod = (strtolower($payment_method) === 'cod' || stripos($payment_method, 'cash on delivery') !== false);
+      ?>
 
     <!-- ============================================================
      THANK YOU / ORDER CONFIRMATION
@@ -229,6 +207,32 @@
 
       </div>
     </section>
+    <?php else: ?>
+    <section class="thankyou-section">
+      <div class="thankyou-layout-card thankyou-empty-card">
+        <div class="thankyou-col-left" style="align-items:center;text-align:center;">
+          <div class="thankyou-icon" style="margin-bottom:12px;">🌱 🛒</div>
+          <h1 class="thankyou-heading">Looking for your order?</h1>
+          <p class="thankyou-paragraph" style="max-width:520px;margin-left:auto;margin-right:auto;">
+            Order confirmation details are shown right after you complete checkout. If you have already placed an order, you can track its live status using your Order ID.
+          </p>
+          <div class="thankyou-actions" style="justify-content:center;">
+            <button type="button" class="btn-primary open-track-modal-btn" style="cursor:pointer;">
+              🚚 Track Live Order
+            </button>
+            <a href="/shop/" class="btn-primary btn-secondary"
+              style="background:#F7F2E8;color:var(--soil);border:1px solid rgba(44,26,14,0.2);">
+              Explore Nursery Shop ➔
+            </a>
+            <a href="https://wa.me/919414216343?text=Hi%20Garden%20Basket%20Hub,%20I%20need%20help%20checking%20my%20order"
+              target="_blank" rel="noopener noreferrer" class="btn-primary btn-leaf">
+              💬 WhatsApp Support
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <?php endif; ?>
 
   </main>
   <?php get_footer(); ?>
