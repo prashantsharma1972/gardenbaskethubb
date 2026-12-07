@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/notFound/notFound.css">
-    <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/notFound/notFound.css">
+    <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/notFound/notFound.css?a1">
+    <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/notFound/notFound.css?a1">
     <script type="module" defer fetchpriority="low"
-        src="/wp-content/themes/gardenbaskethubb/build/notFound/notFound.bundle.js"></script>
+        src="/wp-content/themes/gardenbaskethubb/build/notFound/notFound.bundle.js?a1"></script>
     <?php get_header(); ?>
 
     <main class="main--container">

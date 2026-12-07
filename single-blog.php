@@ -4,11 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/blog/blog.css">
-  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/blog/blog.css">
-  <script type="module" defer fetchpriority="low" src="/wp-content/themes/gardenbaskethubb/build/blog/blog.bundle.js"></script>
+  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/blog/blog.css?a1">
+  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/blog/blog.css?a1">
+  <script type="module" defer fetchpriority="low"
+    src="/wp-content/themes/gardenbaskethubb/build/blog/blog.bundle.js?a1"></script>
   <?php get_header(); ?>
-  
+
   <main>
     <?php while (have_posts()):
       the_post();
@@ -30,14 +31,16 @@
       ?>
 
       <!-- BLOG HERO -->
-      <section class="page-hero" style="padding-bottom: 24px; background-image: url('/wp-content/uploads/2026/10/hero-gardening-sunflowers-bg.webp');">
+      <section class="page-hero"
+        style="padding-bottom: 24px; background-image: url('/wp-content/uploads/2026/10/hero-gardening-sunflowers-bg.webp');">
         <p class="breadcrumb"><a href="/blog">Blogs</a> · <?php echo esc_html($cat_name); ?></p>
         <h1 style="max-width:800px; margin:0 auto 16px;"><?php echo the_title(); ?></h1>
-        
-        <div style="display:flex; justify-content:center; align-items:center; gap:16px; color:var(--text-light); font-size:0.95rem;">
-            <span>📅 <?php echo get_the_date('M j, Y'); ?></span>
-            <span>⏱️ <?php echo esc_html($read_time); ?></span>
-            <span>✍️ Garden Basket Hub Team</span>
+
+        <div
+          style="display:flex; justify-content:center; align-items:center; gap:16px; color:var(--text-light); font-size:0.95rem;">
+          <span>📅 <?php echo get_the_date('M j, Y'); ?></span>
+          <span>⏱️ <?php echo esc_html($read_time); ?></span>
+          <span>✍️ Garden Basket Hub Team</span>
         </div>
       </section>
 
@@ -79,7 +82,8 @@
               <div class="product-card">
                 <?php if ($rel_thumb): ?>
                   <div class="product-img">
-                    <img src="<?php echo esc_url($rel_thumb); ?>" alt="<?php the_title(); ?>" style="width:100%; height:200px; object-fit:cover; border-radius:4px;">
+                    <img src="<?php echo esc_url($rel_thumb); ?>" alt="<?php the_title(); ?>"
+                      style="width:100%; height:200px; object-fit:cover; border-radius:4px;">
                   </div>
                 <?php endif; ?>
                 <div class="product-body">
@@ -87,11 +91,12 @@
                   <div class="product-name"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></div>
                   <div class="product-desc"><?php echo wp_trim_words(get_the_excerpt(), 14, '...'); ?></div>
                   <div class="product-footer" style="margin-top:auto; padding-top:16px;">
-                    <a href="<?php the_permalink(); ?>" style="text-decoration:none; font-weight:500; color:var(--leaf); font-size:0.9rem;">Read Guide ➔</a>
+                    <a href="<?php the_permalink(); ?>"
+                      style="text-decoration:none; font-weight:500; color:var(--leaf); font-size:0.9rem;">Read Guide ➔</a>
                   </div>
                 </div>
               </div>
-          <?php endwhile;
+            <?php endwhile;
             wp_reset_postdata();
           endif; ?>
         </div>
@@ -99,7 +104,8 @@
 
     <?php endwhile; ?>
   </main>
-  
+
   <?php get_footer(); ?>
-</body>
+  </body>
+
 </html>

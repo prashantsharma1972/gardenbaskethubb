@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.css">
-  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.css">
+  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.css?a1">
+  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.css?a1">
   <script type="module" defer fetchpriority="low"
-    src="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.bundle.js"></script>
+    src="/wp-content/themes/gardenbaskethubb/build/thankYou/thankYou.bundle.js?a1"></script>
   <?php get_header(); ?>
   <main class="main--container">
     <?php
@@ -15,55 +15,55 @@
     $order_num = isset($_GET['order_num']) ? sanitize_text_field($_GET['order_num']) : '';
 
     if ($order_id) {
-        $order_num = $order_num ?: get_post_meta($order_id, '_gbh_order_num', true);
-        $customer_name = get_post_meta($order_id, '_customer_name', true) ?: get_post_meta($order_id, '_gbh_customer_name', true) ?: 'Valued Gardener';
-        $customer_email = get_post_meta($order_id, '_customer_email', true) ?: get_post_meta($order_id, '_gbh_email', true);
-        $customer_phone = get_post_meta($order_id, '_customer_phone', true) ?: get_post_meta($order_id, '_gbh_phone', true);
-        $shipping_address = get_post_meta($order_id, '_shipping_address', true) ?: get_post_meta($order_id, '_gbh_address', true);
-        $city = get_post_meta($order_id, '_shipping_city', true) ?: get_post_meta($order_id, '_gbh_city', true) ?: 'Jaipur';
-        $pincode = get_post_meta($order_id, '_shipping_pincode', true) ?: get_post_meta($order_id, '_gbh_pincode', true);
-        $delivery_slot = get_post_meta($order_id, '_delivery_slot', true) ?: get_post_meta($order_id, '_gbh_delivery_slot', true) ?: 'Standard Jaipur Delivery';
-        $payment_method = get_post_meta($order_id, '_payment_method', true) ?: get_post_meta($order_id, '_gbh_payment_method', true) ?: 'UPI / Razorpay';
-        $payment_status = get_post_meta($order_id, '_payment_status', true) ?: 'Paid';
-        $total_amount = get_post_meta($order_id, '_order_total', true) ?: get_post_meta($order_id, '_gbh_total_amount', true) ?: '0';
-        $paid_amount = get_post_meta($order_id, '_gbh_paid_amount', true);
-        $razorpay_payment_id = get_post_meta($order_id, '_razorpay_payment_id', true);
-        $is_test = (get_post_meta($order_id, '_is_test_order', true) === 'yes' || strpos($order_num, 'TEST-') === 0);
+      $order_num = $order_num ?: get_post_meta($order_id, '_gbh_order_num', true);
+      $customer_name = get_post_meta($order_id, '_customer_name', true) ?: get_post_meta($order_id, '_gbh_customer_name', true) ?: 'Valued Gardener';
+      $customer_email = get_post_meta($order_id, '_customer_email', true) ?: get_post_meta($order_id, '_gbh_email', true);
+      $customer_phone = get_post_meta($order_id, '_customer_phone', true) ?: get_post_meta($order_id, '_gbh_phone', true);
+      $shipping_address = get_post_meta($order_id, '_shipping_address', true) ?: get_post_meta($order_id, '_gbh_address', true);
+      $city = get_post_meta($order_id, '_shipping_city', true) ?: get_post_meta($order_id, '_gbh_city', true) ?: 'Jaipur';
+      $pincode = get_post_meta($order_id, '_shipping_pincode', true) ?: get_post_meta($order_id, '_gbh_pincode', true);
+      $delivery_slot = get_post_meta($order_id, '_delivery_slot', true) ?: get_post_meta($order_id, '_gbh_delivery_slot', true) ?: 'Standard Jaipur Delivery';
+      $payment_method = get_post_meta($order_id, '_payment_method', true) ?: get_post_meta($order_id, '_gbh_payment_method', true) ?: 'UPI / Razorpay';
+      $payment_status = get_post_meta($order_id, '_payment_status', true) ?: 'Paid';
+      $total_amount = get_post_meta($order_id, '_order_total', true) ?: get_post_meta($order_id, '_gbh_total_amount', true) ?: '0';
+      $paid_amount = get_post_meta($order_id, '_gbh_paid_amount', true);
+      $razorpay_payment_id = get_post_meta($order_id, '_razorpay_payment_id', true);
+      $is_test = (get_post_meta($order_id, '_is_test_order', true) === 'yes' || strpos($order_num, 'TEST-') === 0);
 
-        $items = get_post_meta($order_id, '_order_items', true);
-        if (!is_array($items)) {
-            $raw_items = get_post_meta($order_id, '_gbh_order_items', true);
-            $items = $raw_items ? json_decode($raw_items, true) : array();
-        }
+      $items = get_post_meta($order_id, '_order_items', true);
+      if (!is_array($items)) {
+        $raw_items = get_post_meta($order_id, '_gbh_order_items', true);
+        $items = $raw_items ? json_decode($raw_items, true) : array();
+      }
     } else {
-        $order_num = 'GBH-89214';
-        $customer_name = 'Gardener';
-        $customer_email = 'customer@gardenbaskethubb.com';
-        $customer_phone = '+91 98765 43210';
-        $shipping_address = 'C-Scheme, Ashok Nagar';
-        $city = 'Jaipur';
-        $pincode = '302001';
-        $delivery_slot = 'Same-Day Jaipur Delivery (4 PM – 7 PM)';
-        $payment_method = 'UPI / Razorpay';
-        $payment_status = 'Paid';
-        $total_amount = '1125';
-        $paid_amount = '1125';
-        $razorpay_payment_id = 'pay_simulated123';
-        $is_test = false;
-        $items = array(
-            array(
-                'title' => 'Monstera Deliciosa (Swiss Cheese Plant)',
-                'quantity' => 1,
-                'price' => 499,
-                'image' => ''
-            ),
-            array(
-                'title' => 'Organic Vermicompost & Potting Soil Mix',
-                'quantity' => 2,
-                'price' => 299,
-                'image' => ''
-            )
-        );
+      $order_num = 'GBH-89214';
+      $customer_name = 'Gardener';
+      $customer_email = 'customer@gardenbaskethubb.com';
+      $customer_phone = '+91 98765 43210';
+      $shipping_address = 'C-Scheme, Ashok Nagar';
+      $city = 'Jaipur';
+      $pincode = '302001';
+      $delivery_slot = 'Same-Day Jaipur Delivery (4 PM – 7 PM)';
+      $payment_method = 'UPI / Razorpay';
+      $payment_status = 'Paid';
+      $total_amount = '1125';
+      $paid_amount = '1125';
+      $razorpay_payment_id = 'pay_simulated123';
+      $is_test = false;
+      $items = array(
+        array(
+          'title' => 'Monstera Deliciosa (Swiss Cheese Plant)',
+          'quantity' => 1,
+          'price' => 499,
+          'image' => ''
+        ),
+        array(
+          'title' => 'Organic Vermicompost & Potting Soil Mix',
+          'quantity' => 2,
+          'price' => 299,
+          'image' => ''
+        )
+      );
     }
     $is_cod = (strtolower($payment_method) === 'cod' || stripos($payment_method, 'cash on delivery') !== false);
     ?>
@@ -73,7 +73,7 @@
      ============================================================ -->
     <section class="thankyou-section">
       <div class="thankyou-layout-card">
-        
+
         <!-- LEFT COLUMN: Order Status, Progress, Delivery Info & Actions -->
         <div class="thankyou-col-left">
           <div class="thankyou-header-status">
@@ -96,9 +96,11 @@
           </h1>
 
           <p class="thankyou-paragraph">
-            Your garden order has been placed successfully. We are hand-packing your seeds & saplings at our Jaipur nursery.
+            Your garden order has been placed successfully. We are hand-packing your seeds & saplings at our Jaipur
+            nursery.
             <?php if ($customer_email): ?>
-              <span class="email-note">Confirmation receipt sent to <strong><?php echo esc_html($customer_email); ?></strong>.</span>
+              <span class="email-note">Confirmation receipt sent to
+                <strong><?php echo esc_html($customer_email); ?></strong>.</span>
             <?php endif; ?>
           </p>
 
@@ -144,10 +146,12 @@
 
           <!-- Action Buttons -->
           <div class="thankyou-actions">
-            <button type="button" class="btn-primary open-track-modal-btn" data-order-num="<?php echo esc_attr($order_num); ?>" style="cursor:pointer;">
+            <button type="button" class="btn-primary open-track-modal-btn"
+              data-order-num="<?php echo esc_attr($order_num); ?>" style="cursor:pointer;">
               🚚 Track Live Status
             </button>
-            <a href="/shop/" class="btn-primary btn-secondary" style="background:#F7F2E8;color:var(--soil);border:1px solid rgba(44,26,14,0.2);">
+            <a href="/shop/" class="btn-primary btn-secondary"
+              style="background:#F7F2E8;color:var(--soil);border:1px solid rgba(44,26,14,0.2);">
               Continue Shopping
             </a>
             <a href="https://wa.me/919414216343?text=Hi%20Garden%20Basket%20Hub,%20I%20have%20an%20inquiry%20about%20Order%20<?php echo urlencode($order_num); ?>"
@@ -164,24 +168,26 @@
 
             <?php if (!empty($items) && is_array($items)): ?>
               <div class="receipt-items-scroll">
-                <?php foreach ($items as $item): 
+                <?php foreach ($items as $item):
                   $item_title = isset($item['title']) ? $item['title'] : 'Gardening Product';
                   $item_qty = isset($item['qty']) ? intval($item['qty']) : (isset($item['quantity']) ? intval($item['quantity']) : 1);
                   $item_price = isset($item['price']) ? floatval($item['price']) : 0;
                   $item_img = isset($item['image']) ? $item['image'] : '';
                   $item_total = $item_price * $item_qty;
-                ?>
+                  ?>
                   <div class="receipt-item-line">
                     <div class="item-thumb-wrapper">
                       <?php if ($item_img): ?>
-                        <img src="<?php echo esc_url($item_img); ?>" alt="<?php echo esc_attr($item_title); ?>" class="receipt-thumb">
+                        <img src="<?php echo esc_url($item_img); ?>" alt="<?php echo esc_attr($item_title); ?>"
+                          class="receipt-thumb">
                       <?php else: ?>
                         <span class="receipt-thumb-fallback">🌿</span>
                       <?php endif; ?>
                     </div>
                     <div class="item-name-qty">
                       <span class="item-title"><?php echo esc_html($item_title); ?></span>
-                      <span class="item-qty-tag">Qty: <?php echo esc_html($item_qty); ?> · ₹<?php echo esc_html(number_format($item_price, 0)); ?></span>
+                      <span class="item-qty-tag">Qty: <?php echo esc_html($item_qty); ?> ·
+                        ₹<?php echo esc_html(number_format($item_price, 0)); ?></span>
                     </div>
                     <div class="item-line-total">
                       ₹<?php echo esc_html(number_format($item_total, 0)); ?>

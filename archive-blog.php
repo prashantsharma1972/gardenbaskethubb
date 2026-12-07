@@ -4,17 +4,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/blogs/blogs.css">
-  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/blogs/blogs.css">
+  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/blogs/blogs.css?a1">
+  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/blogs/blogs.css?a1">
   <script type="module" defer fetchpriority="low"
-    src="/wp-content/themes/gardenbaskethubb/build/blogs/blogs.bundle.js"></script>
+    src="/wp-content/themes/gardenbaskethubb/build/blogs/blogs.bundle.js?a1"></script>
   <?php get_header(); ?>
   <main>
 
     <!-- ============================================================
      BLOG HERO SECTION
      ============================================================ -->
-    <section class="page-hero doc-hero doc-hero-center" style="background-image: url('/wp-content/uploads/2026/10/hero-gardening-sunflowers-bg.webp');">
+    <section class="page-hero doc-hero doc-hero-center"
+      style="background-image: url('/wp-content/uploads/2026/10/hero-gardening-sunflowers-bg.webp');">
       <p class="breadcrumb"><a href="/">Home</a> · Gardening Guides & Blog</p>
       <h1 class="hero-title">Gardening <em>Guides</em> & Tips.</h1>
       <p class="hero-desc">
@@ -30,36 +31,37 @@
       <!-- Sidebar Filters -->
       <aside class="filter-sidebar">
         <div class="mobile-filter-dropdown">
-            <input type="checkbox" id="mobile-filter-toggle-blog" class="filter-toggle-checkbox" style="display: none;">
-            <label for="mobile-filter-toggle-blog" class="mobile-filter-summary">Filter & Sort Options</label>
-            <div class="mobile-filter-content">
-              <div class="search">
-                <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input placeholder="Search articles..." type="text" name="search-products" id="search-products">
-              </div>
+          <input type="checkbox" id="mobile-filter-toggle-blog" class="filter-toggle-checkbox" style="display: none;">
+          <label for="mobile-filter-toggle-blog" class="mobile-filter-summary">Filter & Sort Options</label>
+          <div class="mobile-filter-content">
+            <div class="search">
+              <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input placeholder="Search articles..." type="text" name="search-products" id="search-products">
+            </div>
 
-              <h4>Category</h4>
-              <div class="filter-container">
-                <?php
-                $blog_cats = get_terms(['taxonomy' => 'category', 'hide_empty' => false]);
-                if (!empty($blog_cats) && !is_wp_error($blog_cats)) {
-                  foreach ($blog_cats as $cat) {
-                    if ($cat->name === 'Uncategorized') continue;
-                    echo '<span class="filter" data-title="' . esc_attr($cat->name) . '" data-id="' . esc_attr($cat->term_id) . '">' . esc_html($cat->name) . '</span>';
-                  }
+            <h4>Category</h4>
+            <div class="filter-container">
+              <?php
+              $blog_cats = get_terms(['taxonomy' => 'category', 'hide_empty' => false]);
+              if (!empty($blog_cats) && !is_wp_error($blog_cats)) {
+                foreach ($blog_cats as $cat) {
+                  if ($cat->name === 'Uncategorized')
+                    continue;
+                  echo '<span class="filter" data-title="' . esc_attr($cat->name) . '" data-id="' . esc_attr($cat->term_id) . '">' . esc_html($cat->name) . '</span>';
                 }
-                ?>
-              </div>
+              }
+              ?>
+            </div>
 
-              <div class="filter-btns">
-                <button class="clear">Clear All</button>
-                <button class="results">Show Results</button>
-              </div>
+            <div class="filter-btns">
+              <button class="clear">Clear All</button>
+              <button class="results">Show Results</button>
             </div>
           </div>
+        </div>
       </aside>
 
       <div class="product-grid" id="gbh-blog-grid">
@@ -69,8 +71,8 @@
         $blog_query = new WP_Query(array(
           'post_type' => 'post',
           'posts_per_page' => -1,
-            'orderby' => 'date',
-            'order' => 'DESC',
+          'orderby' => 'date',
+          'order' => 'DESC',
           'paged' => $paged
         ));
 
@@ -90,11 +92,9 @@
             $categories = get_the_category($b_id);
             $cat_name = (!empty($categories)) ? $categories[0]->name : 'Gardening';
             ?>
-            <article class="product-card featured-blog-card" 
-              data-category="<?php echo esc_attr(strtolower($cat_name)); ?>"
+            <article class="product-card featured-blog-card" data-category="<?php echo esc_attr(strtolower($cat_name)); ?>"
               data-title="<?php echo esc_attr(strtolower(get_the_title())); ?>"
-              data-date="<?php echo get_the_time('U', $b_id); ?>"
-              data-permalink="<?php the_permalink(); ?>"
+              data-date="<?php echo get_the_time('U', $b_id); ?>" data-permalink="<?php the_permalink(); ?>"
               onclick="window.location.href='<?php the_permalink(); ?>';">
               <div>
                 <div class="product-img blog-img-wrap">
@@ -118,9 +118,11 @@
                   <div class="product-desc">
                     <?php echo wp_trim_words(get_the_excerpt(), 15, '...'); ?>
                   </div>
-                  
+
                   <div class="product-footer" style="margin-top:auto; padding-top:16px;">
-                    <a href="<?php the_permalink(); ?>" style="text-decoration:none; font-weight:500; color:var(--leaf); font-size:0.9rem;">Read Full Article ➔</a>
+                    <a href="<?php the_permalink(); ?>"
+                      style="text-decoration:none; font-weight:500; color:var(--leaf); font-size:0.9rem;">Read Full Article
+                      ➔</a>
                   </div>
                 </div>
               </div>

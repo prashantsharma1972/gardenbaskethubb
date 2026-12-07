@@ -4,22 +4,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/checkout/checkout.css">
-  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/checkout/checkout.css">
+  <link rel="preload" as="style" href="/wp-content/themes/gardenbaskethubb/build/checkout/checkout.css?a1">
+  <link rel="stylesheet" href="/wp-content/themes/gardenbaskethubb/build/checkout/checkout.css?a1">
   <script type="module" defer fetchpriority="low"
-    src="/wp-content/themes/gardenbaskethubb/build/checkout/checkout.bundle.js"></script>
+    src="/wp-content/themes/gardenbaskethubb/build/checkout/checkout.bundle.js?a1"></script>
   <?php get_header(); ?>
   <main>
     <?php
     $cart = gbh_get_cart_data();
     ?>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js?a1"></script>
 
 
     <!-- ============================================================
      CHECKOUT HERO
      ============================================================ -->
-    <section class="page-hero" style="background-image: url('/wp-content/uploads/2026/10/section-white-jasmine-planters-bg.webp');">
+    <section class="page-hero"
+      style="background-image: url('/wp-content/uploads/2026/10/section-white-jasmine-planters-bg.webp');">
       <p class="breadcrumb"><a href="/cart/">Bag</a> · Checkout</p>
       <h1>Almost in the <em>soil</em>.</h1>
       <p>Just a few details and your garden will be on its way.</p>
@@ -96,7 +97,8 @@
                 <span class="ic">📱</span>
                 <div>
                   <div class="label">Instant Online Payment (UPI / Cards / Net Banking)</div>
-                  <div class="sub">Pay securely via Google Pay, PhonePe, Paytm, UPI, Debit/Credit Card or Net Banking (Powered by Razorpay)</div>
+                  <div class="sub">Pay securely via Google Pay, PhonePe, Paytm, UPI, Debit/Credit Card or Net Banking
+                    (Powered by Razorpay)</div>
                 </div>
               </div>
             </div>
@@ -133,7 +135,8 @@
               <span><?php echo esc_html($cart['total_formatted']); ?></span>
             </div>
 
-            <p style="font-family:var(--f-mono);font-size:0.7rem;color:var(--clay);margin-top:16px;letter-spacing:0.06em;text-align:center;">
+            <p
+              style="font-family:var(--f-mono);font-size:0.7rem;color:var(--clay);margin-top:16px;letter-spacing:0.06em;text-align:center;">
               🔒 256-Bit SSL Secure Checkout · 100% Satisfaction Guaranteed
             </p>
           </aside>
