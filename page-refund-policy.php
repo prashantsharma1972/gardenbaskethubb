@@ -48,8 +48,7 @@
                 (orders placed before 12 PM). Fresh seedlings are packed in ventilated protective sleeves.</p>
               <p style="margin-top:12px;"><strong>Pan-India Shipping:</strong> Seeds, soil, tools &amp; pots are
                 dispatched within 24 hours via BlueDart or Delhivery and typically delivered in 3–5 business days.</p>
-              <p style="margin-top:12px;"><strong>Free Shipping:</strong> All orders above ₹799 qualify for free
-                pan-India shipping. A flat ₹49 delivery charge applies to orders below ₹799.</p>
+              <p style="margin-top:12px;"><strong>Shipping Charges:</strong> Delivery rates are calculated live at checkout based on total parcel weight, box dimensions, and delivery pincode via our courier partners.</p>
             </div>
           </div>
 

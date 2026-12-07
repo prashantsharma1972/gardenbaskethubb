@@ -195,6 +195,94 @@
             "append": ""
         },
         {
+            "key": "field_gbh_product_weight",
+            "label": "Shipping Weight (kg)",
+            "name": "product_weight",
+            "aria-label": "",
+            "type": "number",
+            "instructions": "Dead weight per unit in kg (e.g. 0.25 for 250g, 1.5 for 1.5kg). Used for live Shiprocket rates.",
+            "required": 0,
+            "conditional_logic": false,
+            "wrapper": {
+                "width": "25",
+                "class": "",
+                "id": ""
+            },
+            "placeholder": "0.50",
+            "default_value": "",
+            "min": 0,
+            "max": "",
+            "step": "0.01",
+            "prepend": "",
+            "append": "kg"
+        },
+        {
+            "key": "field_gbh_product_length",
+            "label": "Box Length (cm)",
+            "name": "product_length",
+            "aria-label": "",
+            "type": "number",
+            "instructions": "Package length in cm (volumetric calc).",
+            "required": 0,
+            "conditional_logic": false,
+            "wrapper": {
+                "width": "25",
+                "class": "",
+                "id": ""
+            },
+            "placeholder": 10,
+            "default_value": "",
+            "min": 0,
+            "max": "",
+            "step": "0.1",
+            "prepend": "",
+            "append": "cm"
+        },
+        {
+            "key": "field_gbh_product_breadth",
+            "label": "Box Breadth (cm)",
+            "name": "product_breadth",
+            "aria-label": "",
+            "type": "number",
+            "instructions": "Package breadth in cm (volumetric calc).",
+            "required": 0,
+            "conditional_logic": false,
+            "wrapper": {
+                "width": "25",
+                "class": "",
+                "id": ""
+            },
+            "placeholder": 10,
+            "default_value": "",
+            "min": 0,
+            "max": "",
+            "step": "0.1",
+            "prepend": "",
+            "append": "cm"
+        },
+        {
+            "key": "field_gbh_product_height",
+            "label": "Box Height (cm)",
+            "name": "product_height",
+            "aria-label": "",
+            "type": "number",
+            "instructions": "Package height in cm (volumetric calc).",
+            "required": 0,
+            "conditional_logic": false,
+            "wrapper": {
+                "width": "25",
+                "class": "",
+                "id": ""
+            },
+            "placeholder": 4,
+            "default_value": "",
+            "min": 0,
+            "max": "",
+            "step": "0.1",
+            "prepend": "",
+            "append": "cm"
+        },
+        {
             "key": "field_gbh_tab_specs",
             "label": "Growing Specifications",
             "name": "",
@@ -615,5 +703,5 @@
     "display_title": "",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1794400682
+    "modified": 1796665128
 }

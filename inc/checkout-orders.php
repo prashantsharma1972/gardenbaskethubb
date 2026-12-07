@@ -25,13 +25,44 @@ function gbh_ajax_place_order()
     $last_name = isset($_POST['last_name']) ? sanitize_text_field($_POST['last_name']) : '';
     $address = isset($_POST['address']) ? sanitize_text_field($_POST['address']) : '';
     $landmark = isset($_POST['landmark']) ? sanitize_text_field($_POST['landmark']) : '';
-    $city = isset($_POST['city']) ? sanitize_text_field($_POST['city']) : 'Jaipur';
-    $pincode = isset($_POST['pincode']) ? sanitize_text_field($_POST['pincode']) : '';
+    $city = isset($_POST['city']) ? sanitize_text_field($_POST['city']) : '';
+    $state = isset($_POST['state']) ? sanitize_text_field($_POST['state']) : 'Rajasthan';
+    $pincode = isset($_POST['pincode']) ? preg_replace('/\D/', '', sanitize_text_field($_POST['pincode'])) : '';
     $delivery_slot = isset($_POST['delivery_slot']) ? sanitize_text_field($_POST['delivery_slot']) : '';
     $payment_method = isset($_POST['payment_method']) ? sanitize_text_field($_POST['payment_method']) : 'UPI / Razorpay';
 
-    if (empty($email) || empty($phone) || empty($first_name) || empty($address)) {
-        wp_send_json_error(array('message' => 'Please fill in all required contact and delivery fields.'));
+    if (empty($email) || empty($phone) || empty($first_name) || empty($address) || empty($city) || strlen($pincode) !== 6) {
+        wp_send_json_error(array('message' => 'Please fill in all required contact, city, state, address, and 6-digit pincode fields.'));
+    }
+
+    // Ensure shipping quote is populated even if PHP session reset cleanly after payment
+    if (empty($cart_data['shipping_calculated']) && function_exists('gbh_shiprocket_calculate_cart_rate')) {
+        $rate_res = gbh_shiprocket_calculate_cart_rate($pincode, array(
+            'weight'  => $cart_data['total_weight_kg'],
+            'length'  => $cart_data['package_length'],
+            'breadth' => $cart_data['package_breadth'],
+            'height'  => $cart_data['package_height'],
+        ), array(
+            'address' => $address,
+            'city'    => $city,
+            'state'   => $state,
+        ));
+        if (!empty($rate_res['success'])) {
+            $quote = array(
+                'cart_signature'    => function_exists('gbh_get_cart_signature') ? gbh_get_cart_signature() : '',
+                'serviceable'       => true,
+                'pincode'           => $pincode,
+                'shipping_fee'      => intval($rate_res['shipping_fee']),
+                'courier_id'        => intval($rate_res['courier_id']),
+                'courier_name'      => $rate_res['courier_name'],
+                'eta_label'         => $rate_res['eta_label'],
+                'chargeable_weight' => floatval($rate_res['chargeable_weight']),
+                'is_hyperlocal'     => !empty($rate_res['is_hyperlocal']),
+                'lat_to'            => isset($rate_res['lat_to']) ? $rate_res['lat_to'] : '',
+                'long_to'           => isset($rate_res['long_to']) ? $rate_res['long_to'] : '',
+            );
+            $cart_data = gbh_get_cart_data($quote);
+        }
     }
 
     // CR §5.2: Checkout Guard for Saplings
@@ -90,6 +121,7 @@ function gbh_ajax_place_order()
     update_post_meta($order_id, '_gbh_address', $address);
     update_post_meta($order_id, '_gbh_landmark', $landmark);
     update_post_meta($order_id, '_gbh_city', $city);
+    update_post_meta($order_id, '_gbh_state', $state);
     update_post_meta($order_id, '_gbh_pincode', $pincode);
     update_post_meta($order_id, '_gbh_delivery_slot', $delivery_slot);
     update_post_meta($order_id, '_gbh_payment_method', $payment_method);
@@ -103,10 +135,24 @@ function gbh_ajax_place_order()
     update_post_meta($order_id, '_customer_phone', $phone);
     update_post_meta($order_id, '_shipping_address', $address . ($landmark ? ' (' . $landmark . ')' : ''));
     update_post_meta($order_id, '_shipping_city', $city);
+    update_post_meta($order_id, '_shipping_state', $state);
     update_post_meta($order_id, '_shipping_pincode', $pincode);
     update_post_meta($order_id, '_payment_method', $payment_method);
     update_post_meta($order_id, '_order_items', $cart_data['items']);
+    update_post_meta($order_id, '_order_subtotal', $cart_data['subtotal']);
+    update_post_meta($order_id, '_delivery_fee', $cart_data['delivery_fee']);
+    update_post_meta($order_id, '_order_discount', $cart_data['discount']);
     update_post_meta($order_id, '_order_total', $cart_data['total']);
+    update_post_meta($order_id, '_shipping_weight_kg', $cart_data['chargeable_weight_kg']);
+    update_post_meta($order_id, '_shipping_length', $cart_data['package_length']);
+    update_post_meta($order_id, '_shipping_breadth', $cart_data['package_breadth']);
+    update_post_meta($order_id, '_shipping_height', $cart_data['package_height']);
+    update_post_meta($order_id, '_shiprocket_courier_id', $cart_data['shipping_courier_id']);
+    update_post_meta($order_id, '_shiprocket_courier_name', $cart_data['shipping_courier_name']);
+    update_post_meta($order_id, '_shiprocket_eta', $cart_data['shipping_eta']);
+    update_post_meta($order_id, '_shiprocket_is_hyperlocal', !empty($cart_data['shipping_is_hyperlocal']) ? 'yes' : 'no');
+    update_post_meta($order_id, '_shipping_lat', $cart_data['shipping_lat']);
+    update_post_meta($order_id, '_shipping_lng', $cart_data['shipping_lng']);
     update_post_meta($order_id, '_delivery_slot', $delivery_slot);
 
     update_post_meta($order_id, '_razorpay_payment_id', $payment_id);
@@ -148,9 +194,10 @@ function gbh_ajax_place_order()
             ));
         }
 
-    // Clear Cart in Session & Cookie upon successful verification / placement
+    // Clear Cart & Shipping Quote in Session & Cookie upon successful verification / placement
     $_SESSION['gbh_cart'] = array();
     unset($_SESSION['gbh_discount']);
+    unset($_SESSION['gbh_shipping_quote']);
     if (!headers_sent()) {
         setcookie('gbh_cart_cookie', '', time() - 3600, '/');
     }

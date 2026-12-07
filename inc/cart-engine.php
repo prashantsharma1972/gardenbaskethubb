@@ -27,6 +27,7 @@ function gbh_init_cart_session()
         'gbh_get_cart',
         'gbh_update_cart',
         'gbh_apply_coupon',
+        'gbh_calculate_shipping',
         'gbh_place_order',
         'gbh_create_razorpay_order',
         'gbh_process_payment',
@@ -61,16 +62,30 @@ function gbh_init_cart_session()
 }
 add_action('init', 'gbh_init_cart_session', 1);
 
-// Helper to save cart to session + cookie
+// Helper to save cart to session + cookie (and invalidate stale shipping quote)
 function gbh_save_cart($cart_data)
 {
     if (!session_id() && !headers_sent()) {
         @session_start();
     }
     $_SESSION['gbh_cart'] = $cart_data;
+    unset($_SESSION['gbh_shipping_quote']);
     if (!headers_sent()) {
         setcookie('gbh_cart_cookie', json_encode($cart_data), time() + (86400 * 30), '/');
     }
+}
+
+/**
+ * Deterministic signature for current cart items + quantities.
+ * Invalidates cached shipping quote whenever bag contents change.
+ */
+function gbh_get_cart_signature($cart = null)
+{
+    if ($cart === null) {
+        $cart = isset($_SESSION['gbh_cart']) && is_array($_SESSION['gbh_cart']) ? $_SESSION['gbh_cart'] : array();
+    }
+    ksort($cart);
+    return md5(json_encode($cart));
 }
 
 /**
@@ -139,13 +154,18 @@ function gbh_get_user_location()
     return 'jaipur'; // Default location
 }
 
-// 2. Server-side Cart Data Calculation
-function gbh_get_cart_data()
+// 2. Server-side Cart Data Calculation (Weight, Box Volume & Live Shiprocket Quote)
+function gbh_get_cart_data($shipping_override = null)
 {
-    $cart = isset($_SESSION['gbh_cart']) ? $_SESSION['gbh_cart'] : array();
+    $cart = isset($_SESSION['gbh_cart']) && is_array($_SESSION['gbh_cart']) ? $_SESSION['gbh_cart'] : array();
+    $cart_sig = gbh_get_cart_signature($cart);
     $items = array();
     $subtotal = 0;
     $total_count = 0;
+    $total_weight_kg = 0.0;
+    $total_volume_cm3 = 0.0;
+    $max_length = 10.0;
+    $max_breadth = 10.0;
 
     foreach ($cart as $key => $item) {
         $product_id = intval($item['product_id']);
@@ -185,6 +205,24 @@ function gbh_get_cart_data()
         $subtotal += $line_total;
         $total_count += $qty;
 
+        // Weight & box dimensions for Shiprocket live rate calculation
+        if (function_exists('gbh_get_product_shipping_specs')) {
+            $specs = gbh_get_product_shipping_specs($product_id);
+        } else {
+            $specs = array('weight' => 0.5, 'length' => 10.0, 'breadth' => 10.0, 'height' => 4.0);
+        }
+
+        $unit_weight = floatval($specs['weight']);
+        $line_weight = $unit_weight * $qty;
+        $total_weight_kg += $line_weight;
+
+        $u_len = max(1.0, floatval($specs['length']));
+        $u_brd = max(1.0, floatval($specs['breadth']));
+        $u_hgt = max(1.0, floatval($specs['height']));
+        $max_length  = max($max_length, $u_len);
+        $max_breadth = max($max_breadth, $u_brd);
+        $total_volume_cm3 += ($u_len * $u_brd * $u_hgt * $qty);
+
         // Image
         if (function_exists('gbh_get_product_main_image_url')) {
             $img_url = gbh_get_product_main_image_url($product_id, 'gbh-thumb');
@@ -207,22 +245,63 @@ function gbh_get_cart_data()
             'quantity' => $qty,
             'variant' => $variant,
             'image' => $img_url,
+            'unit_weight_kg' => round($unit_weight, 3),
+            'line_weight_kg' => round($line_weight, 3),
             'line_total' => $line_total,
             'line_total_formatted' => '₹' . number_format($line_total, 0),
         );
     }
 
-    $delivery_fee = ($subtotal > 0 && $subtotal < 799) ? 49 : 0;
+    $dead_weight_kg = ($total_count > 0) ? max(0.5, round($total_weight_kg, 2)) : 0.0;
+    $package_height = ($total_count > 0 && ($max_length * $max_breadth) > 0)
+        ? max(4.0, round($total_volume_cm3 / ($max_length * $max_breadth), 1))
+        : 4.0;
+    $volumetric_weight_kg = ($total_count > 0) ? round(($max_length * $max_breadth * $package_height) / 5000, 3) : 0.0;
+    $chargeable_weight_kg = ($total_count > 0) ? max($dead_weight_kg, $volumetric_weight_kg) : 0.0;
+
+    // Resolve live Shiprocket shipping quote if already calculated for current bag
+    $quote = null;
+    if (is_array($shipping_override) && !empty($shipping_override['serviceable'])) {
+        $quote = $shipping_override;
+    } elseif (
+        isset($_SESSION['gbh_shipping_quote']) &&
+        is_array($_SESSION['gbh_shipping_quote']) &&
+        !empty($_SESSION['gbh_shipping_quote']['serviceable']) &&
+        isset($_SESSION['gbh_shipping_quote']['cart_signature']) &&
+        $_SESSION['gbh_shipping_quote']['cart_signature'] === $cart_sig
+    ) {
+        $quote = $_SESSION['gbh_shipping_quote'];
+    }
+
+    $shipping_calculated = ($quote !== null && $total_count > 0);
+    $delivery_fee = $shipping_calculated ? intval($quote['shipping_fee']) : 0;
     $discount = isset($_SESSION['gbh_discount']) ? floatval($_SESSION['gbh_discount']) : 0;
-    $total = max(0, $subtotal + $delivery_fee - $discount);
+    $discounted_subtotal = max(0, $subtotal - $discount);
+    $total = $discounted_subtotal + $delivery_fee;
 
     return array(
         'items' => $items,
         'total_count' => $total_count,
         'subtotal' => $subtotal,
         'subtotal_formatted' => '₹' . number_format($subtotal, 0),
+        'shipping_calculated' => $shipping_calculated,
         'delivery_fee' => $delivery_fee,
-        'delivery_fee_formatted' => ($delivery_fee > 0) ? '₹' . $delivery_fee : 'FREE',
+        'delivery_fee_formatted' => $shipping_calculated ? '₹' . number_format($delivery_fee, 0) : 'Calculated at checkout',
+        'shipping_courier_id' => $shipping_calculated && isset($quote['courier_id']) ? intval($quote['courier_id']) : 0,
+        'shipping_courier_name' => $shipping_calculated && !empty($quote['courier_name']) ? $quote['courier_name'] : '',
+        'shipping_eta' => $shipping_calculated && !empty($quote['eta_label']) ? $quote['eta_label'] : '',
+        'shipping_pincode' => $shipping_calculated && !empty($quote['pincode']) ? $quote['pincode'] : '',
+        'shipping_is_hyperlocal' => $shipping_calculated && !empty($quote['is_hyperlocal']),
+        'shipping_lat' => $shipping_calculated && !empty($quote['lat_to']) ? $quote['lat_to'] : '',
+        'shipping_lng' => $shipping_calculated && !empty($quote['long_to']) ? $quote['long_to'] : '',
+        'total_weight_kg' => $dead_weight_kg,
+        'total_weight_formatted' => number_format($dead_weight_kg, 2) . ' kg',
+        'chargeable_weight_kg' => $shipping_calculated && !empty($quote['chargeable_weight'])
+            ? max($dead_weight_kg, floatval($quote['chargeable_weight']))
+            : $chargeable_weight_kg,
+        'package_length' => round($max_length, 1),
+        'package_breadth' => round($max_breadth, 1),
+        'package_height' => round($package_height, 1),
         'discount' => $discount,
         'discount_formatted' => '−₹' . number_format($discount, 0),
         'total' => $total,
@@ -332,7 +411,6 @@ function gbh_ajax_apply_coupon()
      */
     $valid_coupons = array(
         'ORGANIC10' => array('discount' => 100, 'label' => '₹100 Off on Organic Products'),
-        'MONSOON10' => array('discount' => 120, 'label' => '₹120 Off Monsoon Special'),
         'GARDEN10' => array('discount' => 120, 'label' => '₹120 Off Garden Essentials'),
         'JAIPUR100' => array('discount' => 100, 'label' => '₹100 Off Jaipur Delivery Special'),
         'MONSOON200' => array('discount' => 200, 'label' => '₹200 Off Monsoon Bumper Sale'),
@@ -351,7 +429,7 @@ function gbh_ajax_apply_coupon()
             'cart' => gbh_get_cart_data()
         ));
     } else {
-        wp_send_json_error(array('message' => '❌ Invalid coupon code. Try <strong>ORGANIC10</strong> or <strong>MONSOON10</strong> for discounts!'));
+        wp_send_json_error(array('message' => '❌ Invalid or expired coupon code. Please verify your code and try again.'));
     }
 }
 add_action('wp_ajax_gbh_apply_coupon', 'gbh_ajax_apply_coupon');
@@ -380,6 +458,98 @@ function gbh_ajax_check_pincode()
 }
 add_action('wp_ajax_gbh_check_pincode', 'gbh_ajax_check_pincode');
 add_action('wp_ajax_nopriv_gbh_check_pincode', 'gbh_ajax_check_pincode');
+
+// 8. AJAX: Calculate Live Shiprocket Shipping Rate for Checkout Step 2
+function gbh_ajax_calculate_shipping()
+{
+    check_ajax_referer('gbh_cart_nonce', 'nonce');
+
+    $cart_data = gbh_get_cart_data();
+    if (empty($cart_data['items'])) {
+        wp_send_json_error(array('message' => 'Your bag is empty! Please add items before checking out.'));
+    }
+
+    $pincode = isset($_POST['pincode']) ? preg_replace('/\D/', '', sanitize_text_field($_POST['pincode'])) : '';
+    $city    = isset($_POST['city']) ? sanitize_text_field($_POST['city']) : '';
+    $state   = isset($_POST['state']) ? sanitize_text_field($_POST['state']) : '';
+    $address = isset($_POST['address']) ? sanitize_text_field($_POST['address']) : '';
+
+    if (strlen($pincode) !== 6) {
+        wp_send_json_error(array('message' => 'Please enter a valid 6-digit delivery pincode.'));
+    }
+
+    // Check Live Sapling Jaipur-only restriction
+    if (function_exists('gbh_cart_has_saplings') && gbh_cart_has_saplings()) {
+        $is_jaipur_city = (stripos($city, 'jaipur') !== false);
+        $is_jaipur_pin  = preg_match('/^(302|303)/', $pincode);
+        if (!$is_jaipur_city && !$is_jaipur_pin) {
+            wp_send_json_error(array(
+                'message' => 'Your bag contains live saplings which can only be delivered within Jaipur (302xxx/303xxx). Please remove the saplings or enter a Jaipur address.',
+                'is_sapling_restriction' => true,
+            ));
+        }
+    }
+
+    if (!function_exists('gbh_shiprocket_calculate_cart_rate')) {
+        wp_send_json_error(array('message' => 'Shiprocket rate module is currently unavailable.'));
+    }
+
+    $cart_metrics = array(
+        'weight'  => $cart_data['total_weight_kg'],
+        'length'  => $cart_data['package_length'],
+        'breadth' => $cart_data['package_breadth'],
+        'height'  => $cart_data['package_height'],
+    );
+
+    $rate_res = gbh_shiprocket_calculate_cart_rate($pincode, $cart_metrics, array(
+        'address' => $address,
+        'city'    => $city,
+        'state'   => $state,
+    ));
+
+    if (empty($rate_res['success'])) {
+        unset($_SESSION['gbh_shipping_quote']);
+        wp_send_json_error(array(
+            'message'     => !empty($rate_res['message']) ? $rate_res['message'] : 'Unable to fetch shipping rate for pincode ' . $pincode . '.',
+            'serviceable' => false,
+        ));
+    }
+
+    $cart_sig = gbh_get_cart_signature();
+    $quote = array(
+        'cart_signature'    => $cart_sig,
+        'serviceable'       => true,
+        'pincode'           => $pincode,
+        'shipping_fee'      => intval($rate_res['shipping_fee']),
+        'raw_rate'          => floatval($rate_res['raw_rate']),
+        'courier_id'        => intval($rate_res['courier_id']),
+        'courier_name'      => $rate_res['courier_name'],
+        'eta_label'         => $rate_res['eta_label'],
+        'etd'               => $rate_res['etd'],
+        'estimated_days'    => $rate_res['estimated_days'],
+        'chargeable_weight' => floatval($rate_res['chargeable_weight']),
+        'is_hyperlocal'     => !empty($rate_res['is_hyperlocal']),
+        'lat_to'            => isset($rate_res['lat_to']) ? $rate_res['lat_to'] : '',
+        'long_to'           => isset($rate_res['long_to']) ? $rate_res['long_to'] : '',
+        'weight_kg'         => $cart_data['total_weight_kg'],
+        'length'            => $cart_data['package_length'],
+        'breadth'           => $cart_data['package_breadth'],
+        'height'            => $cart_data['package_height'],
+        'delivery_city'     => isset($rate_res['delivery_city']) ? $rate_res['delivery_city'] : '',
+        'delivery_state'    => isset($rate_res['delivery_state']) ? $rate_res['delivery_state'] : '',
+    );
+
+    $_SESSION['gbh_shipping_quote'] = $quote;
+
+    $updated_cart = gbh_get_cart_data($quote);
+
+    wp_send_json_success(array(
+        'shipping' => $quote,
+        'cart'     => $updated_cart,
+    ));
+}
+add_action('wp_ajax_gbh_calculate_shipping', 'gbh_ajax_calculate_shipping');
+add_action('wp_ajax_nopriv_gbh_calculate_shipping', 'gbh_ajax_calculate_shipping');
 
 /**
  * Shared Helper: Render Single Product Card HTML (used by archive-product.php & AJAX catalog)

@@ -29,10 +29,16 @@
       $customer_phone = get_post_meta($order_id, '_customer_phone', true) ?: get_post_meta($order_id, '_gbh_phone', true);
       $shipping_address = get_post_meta($order_id, '_shipping_address', true) ?: get_post_meta($order_id, '_gbh_address', true);
       $city = get_post_meta($order_id, '_shipping_city', true) ?: get_post_meta($order_id, '_gbh_city', true) ?: 'Jaipur';
+      $state = get_post_meta($order_id, '_shipping_state', true) ?: get_post_meta($order_id, '_gbh_state', true);
       $pincode = get_post_meta($order_id, '_shipping_pincode', true) ?: get_post_meta($order_id, '_gbh_pincode', true);
-      $delivery_slot = get_post_meta($order_id, '_delivery_slot', true) ?: get_post_meta($order_id, '_gbh_delivery_slot', true) ?: 'Standard Jaipur Delivery';
+      $delivery_slot = get_post_meta($order_id, '_delivery_slot', true) ?: get_post_meta($order_id, '_gbh_delivery_slot', true);
       $payment_method = get_post_meta($order_id, '_payment_method', true) ?: get_post_meta($order_id, '_gbh_payment_method', true) ?: 'UPI / Razorpay';
       $payment_status = get_post_meta($order_id, '_payment_status', true) ?: 'Paid';
+      $subtotal_amount = get_post_meta($order_id, '_order_subtotal', true);
+      $delivery_fee = get_post_meta($order_id, '_delivery_fee', true);
+      $discount_amount = get_post_meta($order_id, '_order_discount', true);
+      $courier_name = get_post_meta($order_id, '_shiprocket_courier_name', true);
+      $shipping_eta = get_post_meta($order_id, '_shiprocket_eta', true);
       $total_amount = get_post_meta($order_id, '_order_total', true) ?: get_post_meta($order_id, '_gbh_total_amount', true) ?: '0';
       $paid_amount = get_post_meta($order_id, '_gbh_paid_amount', true);
       $razorpay_payment_id = get_post_meta($order_id, '_razorpay_payment_id', true);
@@ -105,14 +111,16 @@
             <div class="delivery-card-row">
               <span class="delivery-label">Delivery Address</span>
               <span class="delivery-val">
-                <?php echo esc_html($shipping_address); ?><?php echo ($city || $pincode) ? ', ' . esc_html($city) . ' (' . esc_html($pincode) . ')' : ''; ?>
+                <?php echo esc_html($shipping_address); ?><?php echo ($city || $state || $pincode) ? ', ' . esc_html(implode(', ', array_filter(array($city, $state)))) . ($pincode ? ' (' . esc_html($pincode) . ')' : '') : ''; ?>
               </span>
             </div>
 
-            <div class="delivery-card-row">
-              <span class="delivery-label">Scheduled Slot</span>
-              <span class="delivery-val-leaf"><?php echo esc_html($delivery_slot); ?></span>
-            </div>
+            <?php if ($delivery_slot): ?>
+              <div class="delivery-card-row">
+                <span class="delivery-label">Scheduled Slot</span>
+                <span class="delivery-val-leaf"><?php echo esc_html($delivery_slot); ?></span>
+              </div>
+            <?php endif; ?>
 
             <?php if ($customer_phone): ?>
               <div class="delivery-card-row">
@@ -187,10 +195,34 @@
                   <span class="val-ref"><?php echo esc_html($razorpay_payment_id); ?></span>
                 </div>
               <?php endif; ?>
-              <div class="breakdown-row">
-                <span>Delivery Charges</span>
-                <span class="val-free">FREE</span>
-              </div>
+              <?php if ($subtotal_amount !== '' && floatval($subtotal_amount) > 0): ?>
+                <div class="breakdown-row">
+                  <span>Item Subtotal</span>
+                  <span>₹<?php echo esc_html(number_format(floatval($subtotal_amount), 0)); ?></span>
+                </div>
+              <?php endif; ?>
+              <?php if ($discount_amount !== '' && floatval($discount_amount) > 0): ?>
+                <div class="breakdown-row">
+                  <span>Coupon Discount</span>
+                  <span class="val-free">−₹<?php echo esc_html(number_format(floatval($discount_amount), 0)); ?></span>
+                </div>
+              <?php endif; ?>
+              <?php if ($delivery_fee !== ''): ?>
+                <div class="breakdown-row">
+                  <span>Delivery Charges<?php echo $courier_name ? ' (' . esc_html($courier_name) . ')' : ''; ?></span>
+                  <?php if (floatval($delivery_fee) > 0): ?>
+                    <span class="val-payment">₹<?php echo esc_html(number_format(floatval($delivery_fee), 0)); ?></span>
+                  <?php else: ?>
+                    <span class="val-free">₹0</span>
+                  <?php endif; ?>
+                </div>
+              <?php endif; ?>
+              <?php if ($shipping_eta): ?>
+                <div class="breakdown-row">
+                  <span>Est. Delivery</span>
+                  <span><?php echo esc_html($shipping_eta); ?></span>
+                </div>
+              <?php endif; ?>
               <div class="breakdown-row grand-total-row">
                 <span>Total Amount</span>
                 <div class="total-col">

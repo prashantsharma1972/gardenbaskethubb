@@ -76,19 +76,22 @@
             </div>
 
             <div class="row">
+              <span>Est. Shipment Weight</span>
+              <span class="summary-weight"><?php echo esc_html($cart['total_weight_formatted']); ?></span>
+            </div>
+
+            <div class="row">
               <span>Delivery Charge</span>
               <span class="summary-delivery"><?php echo esc_html($cart['delivery_fee_formatted']); ?></span>
             </div>
 
-            <?php if ($cart['discount'] > 0): ?>
-              <div class="row">
-                <span>Discount (Coupon Applied)</span>
-                <span class="summary-discount"><?php echo esc_html($cart['discount_formatted']); ?></span>
-              </div>
-            <?php endif; ?>
+            <div class="row summary-discount-row" style="<?php echo ($cart['discount'] > 0) ? '' : 'display:none;'; ?>">
+              <span>Discount (Coupon Applied)</span>
+              <span class="summary-discount"><?php echo esc_html($cart['discount_formatted']); ?></span>
+            </div>
 
             <div class="coupon">
-              <input type="text" id="coupon-input" placeholder="Coupon code (MONSOON10)">
+              <input type="text" id="coupon-input" placeholder="Enter coupon code (e.g. SAVE10)">
               <button type="button" id="apply-coupon-btn" class="btn-apply-coupon">Apply</button>
             </div>
 
@@ -102,7 +105,7 @@
             </a>
             <p
               style="font-family:var(--f-mono);font-size:0.7rem;color:var(--clay);text-align:center;margin-top:16px;letter-spacing:0.06em;">
-              ✦ Free shipping pan India above ₹799
+              ✦ Live shipping calculated by weight &amp; pincode at checkout
             </p>
           </aside>
         </div>

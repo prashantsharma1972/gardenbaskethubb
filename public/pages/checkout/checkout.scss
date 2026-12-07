@@ -4,6 +4,230 @@
 @import '../../scss-utilities/footer';
 
 /* CHECKOUT */
+.checkout-steps-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 34px;
+    padding: 14px 20px;
+    background: var(--sand);
+    border: 1px solid rgba(44, 26, 14, 0.1);
+    border-radius: 6px;
+}
+
+.checkout-steps-bar .step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--f-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--clay);
+    transition: color 0.2s ease;
+}
+
+.checkout-steps-bar .step-pill .step-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(44, 26, 14, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.75rem;
+    background: var(--white);
+    color: var(--clay);
+    flex-shrink: 0;
+}
+
+.checkout-steps-bar .step-pill.is-active {
+    color: var(--soil);
+    font-weight: 600;
+
+    .step-dot {
+        background: var(--leaf);
+        border-color: var(--leaf);
+        color: var(--white);
+    }
+}
+
+.checkout-steps-bar .step-pill.is-done {
+    color: var(--leaf);
+
+    .step-dot {
+        background: rgba(58, 107, 53, 0.14);
+        border-color: var(--leaf);
+        color: var(--leaf);
+    }
+}
+
+.checkout-steps-bar .step-connector {
+    flex: 1;
+    height: 1px;
+    background: rgba(44, 26, 14, 0.16);
+    min-width: 20px;
+}
+
+.checkout-sapling-alert {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    background: #eef6ec;
+    border-left: 3px solid var(--leaf);
+    border-radius: 3px;
+    font-size: 0.85rem;
+    color: #1f4d1b;
+}
+
+.checkout-inline-error {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    background: #fdf0ed;
+    border: 1px solid #e4a59a;
+    border-radius: 4px;
+    color: #9e2a1b;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.checkout-review-card,
+.checkout-shipping-card {
+    background: var(--sand);
+    border: 1px solid rgba(44, 26, 14, 0.12);
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+}
+
+.checkout-review-card .review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.checkout-review-card .review-kicker {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--clay);
+    margin-bottom: 2px;
+}
+
+.checkout-review-card strong {
+    font-size: 1rem;
+    color: var(--soil);
+}
+
+.checkout-review-card .review-address-text,
+.checkout-review-card .review-contact-text {
+    font-size: 0.88rem;
+    color: var(--ink);
+    line-height: 1.5;
+    margin: 0;
+}
+
+.checkout-review-card .review-contact-text {
+    margin-top: 4px;
+    color: var(--clay);
+    font-size: 0.82rem;
+}
+
+.btn-edit-address {
+    background: var(--white);
+    border: 1px solid rgba(44, 26, 14, 0.22);
+    color: var(--soil);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s ease, background 0.2s ease;
+
+    &:hover {
+        border-color: var(--leaf);
+        background: #f5f9f4;
+    }
+}
+
+.checkout-shipping-card {
+    background: #f6faf4;
+    border-color: rgba(58, 107, 53, 0.28);
+}
+
+.checkout-shipping-card .shipping-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.checkout-shipping-card .shipping-badge {
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #1f4d1b;
+    background: #e1f0de;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.checkout-shipping-card .shipping-fee-pill {
+    font-family: var(--f-display);
+    font-size: 1.35rem;
+    color: var(--soil);
+}
+
+.checkout-shipping-card .shipping-card-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(44, 26, 14, 0.16);
+
+    span {
+        display: block;
+        font-family: var(--f-mono);
+        font-size: 0.66rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--clay);
+        margin-bottom: 3px;
+    }
+
+    strong {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--soil);
+        font-weight: 600;
+    }
+}
+
+.checkout-layout .cart-summary .delivery-pending {
+    font-family: var(--f-mono);
+    font-size: 0.74rem;
+    color: var(--clay);
+    background: rgba(44, 26, 14, 0.06);
+    padding: 3px 8px;
+    border-radius: 3px;
+}
+
+.checkout-layout .cart-summary .summary-eta-note {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--leaf);
+    margin-top: 2px;
+}
+
 .checkout-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -187,5 +411,36 @@
             flex-shrink: 0;
             white-space: nowrap;
         }
+    }
+
+    .checkout-steps-bar {
+        padding: 12px 14px;
+        gap: 10px;
+        margin-bottom: 24px;
+
+        .step-pill {
+            font-size: 0.68rem;
+            gap: 6px;
+        }
+
+        .step-pill .step-dot {
+            width: 22px;
+            height: 22px;
+            font-size: 0.68rem;
+        }
+    }
+
+    .checkout-shipping-card .shipping-card-meta {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .checkout-review-card .review-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-edit-address {
+        align-self: flex-start;
     }
 }

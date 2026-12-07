@@ -34,7 +34,7 @@ function gbh_sync_acf_product_field_group_to_db()
         return;
     }
 
-    $synced_version = get_option('gbh_acf_synced_v4');
+    $synced_version = get_option('gbh_acf_synced_v5');
     if ($synced_version) {
         return;
     }
@@ -71,7 +71,7 @@ function gbh_sync_acf_product_field_group_to_db()
             }
 
             acf_import_field_group($field_group);
-            update_option('gbh_acf_synced_v4', 1);
+            update_option('gbh_acf_synced_v5', 1);
         }
     }
 }
@@ -132,6 +132,14 @@ function gbh_render_native_product_metabox($post)
     $discount_label = get_post_meta($post->ID, 'discount_label', true);
     $pack_size = get_post_meta($post->ID, 'number_of_seeds', true);
     $seed_type = get_post_meta($post->ID, 'seed_type', true);
+    $product_weight = get_post_meta($post->ID, 'product_weight', true);
+    if ($product_weight === '') $product_weight = get_post_meta($post->ID, '_weight', true);
+    $product_length = get_post_meta($post->ID, 'product_length', true);
+    if ($product_length === '') $product_length = get_post_meta($post->ID, '_length', true);
+    $product_breadth = get_post_meta($post->ID, 'product_breadth', true);
+    if ($product_breadth === '') $product_breadth = get_post_meta($post->ID, '_width', true);
+    $product_height = get_post_meta($post->ID, 'product_height', true);
+    if ($product_height === '') $product_height = get_post_meta($post->ID, '_height', true);
     $sku = get_post_meta($post->ID, '_sku', true);
     $stock_qty = get_post_meta($post->ID, 'stock_quantity', true);
     $how_to_grow = get_post_meta($post->ID, 'how_to_grow', true);
@@ -167,6 +175,21 @@ function gbh_render_native_product_metabox($post)
             <td><input type="text" name="seed_type" id="gbh_seed_type" value="<?php echo esc_attr($seed_type); ?>" placeholder="e.g. Heirloom Non-GMO" style="width:300px;"></td>
         </tr>
         <tr>
+            <th><label for="gbh_product_weight">Shipping Weight (kg)</label></th>
+            <td>
+                <input type="number" step="0.01" min="0" name="product_weight" id="gbh_product_weight" value="<?php echo esc_attr($product_weight); ?>" placeholder="0.50" style="width:140px;"> kg
+                <span style="color:#646970;font-size:12px;margin-left:8px;">Used for live Shiprocket checkout rates.</span>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="gbh_product_length">Box Dimensions (cm)</label></th>
+            <td>
+                <input type="number" step="0.1" min="0" name="product_length" id="gbh_product_length" value="<?php echo esc_attr($product_length); ?>" placeholder="L (10)" style="width:90px;"> ×
+                <input type="number" step="0.1" min="0" name="product_breadth" id="gbh_product_breadth" value="<?php echo esc_attr($product_breadth); ?>" placeholder="B (10)" style="width:90px;"> ×
+                <input type="number" step="0.1" min="0" name="product_height" id="gbh_product_height" value="<?php echo esc_attr($product_height); ?>" placeholder="H (4)" style="width:90px;"> cm
+            </td>
+        </tr>
+        <tr>
             <th><label for="gbh_how_to_grow">How to Grow</label></th>
             <td><textarea name="how_to_grow" id="gbh_how_to_grow" rows="3" style="width:100%; max-width:600px;"><?php echo esc_textarea($how_to_grow); ?></textarea></td>
         </tr>
@@ -197,6 +220,10 @@ function gbh_save_native_product_metabox($post_id)
         'stock_quantity'      => 'intval',
         'number_of_seeds'     => 'sanitize_text_field',
         'seed_type'           => 'sanitize_text_field',
+        'product_weight'      => 'sanitize_text_field',
+        'product_length'      => 'sanitize_text_field',
+        'product_breadth'     => 'sanitize_text_field',
+        'product_height'      => 'sanitize_text_field',
         'sowing_season'       => 'sanitize_text_field',
         'germination_temperature' => 'sanitize_text_field',
         'germination_time'    => 'sanitize_text_field',
@@ -361,9 +388,10 @@ function gbh_add_product_admin_columns($columns)
         }
         $new_cols[$key] = $label;
         if ($key === 'title') {
-            $new_cols['gbh_sku']   = 'SKU';
-            $new_cols['gbh_price'] = 'Price';
-            $new_cols['gbh_stock'] = 'Stock';
+            $new_cols['gbh_sku']    = 'SKU';
+            $new_cols['gbh_price']  = 'Price';
+            $new_cols['gbh_weight'] = 'Weight';
+            $new_cols['gbh_stock']  = 'Stock';
         }
     }
     return $new_cols;
@@ -392,6 +420,13 @@ function gbh_render_product_admin_columns($column, $post_id)
         } else {
             echo '—';
         }
+    } elseif ($column === 'gbh_weight') {
+        $specs = gbh_get_product_shipping_specs($post_id);
+        if (!$specs['is_default_weight']) {
+            echo '<strong>' . esc_html(number_format($specs['weight'], 2)) . ' kg</strong>';
+        } else {
+            echo '<span style="color:#8c8f94;" title="Using default fallback weight">' . esc_html(number_format($specs['weight'], 2)) . ' kg (default)</span>';
+        }
     } elseif ($column === 'gbh_stock') {
         $status = get_post_meta($post_id, '_stock_status', true);
         $qty = get_post_meta($post_id, 'stock_quantity', true);
@@ -409,7 +444,56 @@ function gbh_admin_product_list_column_width()
 {
     $screen = function_exists('get_current_screen') ? get_current_screen() : null;
     if ($screen && $screen->id === 'edit-product') {
-        echo '<style>.column-gbh_thumb{width:64px;text-align:center;}.column-gbh_sku{width:110px;}.column-gbh_price{width:110px;}.column-gbh_stock{width:120px;}</style>';
+        echo '<style>.column-gbh_thumb{width:64px;text-align:center;}.column-gbh_sku{width:110px;}.column-gbh_price{width:110px;}.column-gbh_weight{width:115px;}.column-gbh_stock{width:120px;}</style>';
     }
 }
 add_action('admin_head', 'gbh_admin_product_list_column_width');
+
+/**
+ * Resolve per-unit shipping weight (kg) & box dimensions (cm) for Shiprocket rates.
+ */
+function gbh_get_product_shipping_specs($product_id)
+{
+    $product_id = (int) $product_id;
+
+    $raw_weight = get_post_meta($product_id, 'product_weight', true);
+    if ($raw_weight === '' || $raw_weight === false) {
+        $raw_weight = get_post_meta($product_id, '_weight', true);
+    }
+    if (($raw_weight === '' || $raw_weight === false) && function_exists('get_field')) {
+        $raw_weight = get_field('product_weight', $product_id);
+    }
+
+    $weight = floatval(preg_replace('/[^0-9.]/', '', strval($raw_weight)));
+    $is_default_weight = ($weight <= 0);
+    if ($is_default_weight) {
+        // Lightweight default for seeds; standard 0.5kg fallback otherwise
+        $is_seed = has_term('seeds', 'product_cat', $product_id);
+        $weight = $is_seed ? 0.25 : 0.5;
+    }
+
+    $raw_length = get_post_meta($product_id, 'product_length', true);
+    if ($raw_length === '' || $raw_length === false) {
+        $raw_length = get_post_meta($product_id, '_length', true);
+    }
+    $raw_breadth = get_post_meta($product_id, 'product_breadth', true);
+    if ($raw_breadth === '' || $raw_breadth === false) {
+        $raw_breadth = get_post_meta($product_id, '_width', true);
+    }
+    $raw_height = get_post_meta($product_id, 'product_height', true);
+    if ($raw_height === '' || $raw_height === false) {
+        $raw_height = get_post_meta($product_id, '_height', true);
+    }
+
+    $length  = floatval($raw_length) > 0 ? floatval($raw_length) : 10.0;
+    $breadth = floatval($raw_breadth) > 0 ? floatval($raw_breadth) : 10.0;
+    $height  = floatval($raw_height) > 0 ? floatval($raw_height) : 4.0;
+
+    return array(
+        'weight'            => round($weight, 3),
+        'length'            => round($length, 1),
+        'breadth'           => round($breadth, 1),
+        'height'            => round($height, 1),
+        'is_default_weight' => $is_default_weight,
+    );
+}

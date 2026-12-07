@@ -29,10 +29,16 @@
         
         $('.summary-cart-count').text(cart.total_count);
         $('.summary-subtotal').text(cart.subtotal_formatted);
+        if (cart.total_weight_formatted) {
+            $('.summary-weight').text(cart.total_weight_formatted);
+        }
         $('.summary-delivery').text(cart.delivery_fee_formatted);
         $('.summary-total').text(cart.total_formatted);
         if (cart.discount > 0) {
             $('.summary-discount').text(cart.discount_formatted);
+            $('.summary-discount-row').show();
+        } else {
+            $('.summary-discount-row').hide();
         }
 
         // If cart is empty now, show empty view dynamically

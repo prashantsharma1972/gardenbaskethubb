@@ -15,8 +15,14 @@ function gbh_send_order_confirmation_email($order_id)
     $customer_name = get_post_meta($order_id, '_customer_name', true);
     $customer_email = get_post_meta($order_id, '_customer_email', true);
     $items = get_post_meta($order_id, '_order_items', true);
+    $subtotal = get_post_meta($order_id, '_order_subtotal', true);
+    $delivery_fee = get_post_meta($order_id, '_delivery_fee', true);
+    $discount = get_post_meta($order_id, '_order_discount', true);
+    $courier_name = get_post_meta($order_id, '_shiprocket_courier_name', true);
     $total = get_post_meta($order_id, '_order_total', true);
     $delivery_slot = get_post_meta($order_id, '_delivery_slot', true);
+    $city = get_post_meta($order_id, '_shipping_city', true);
+    $state = get_post_meta($order_id, '_shipping_state', true);
     $pincode = get_post_meta($order_id, '_shipping_pincode', true);
     $payment_method = get_post_meta($order_id, '_payment_method', true);
     $is_tester = function_exists('gbh_is_tester_email') && gbh_is_tester_email($customer_email);
@@ -42,8 +48,8 @@ function gbh_send_order_confirmation_email($order_id)
         <div style="padding:24px;">
             <p>Your order <strong>#' . $order_id . '</strong> has been placed and is being prepared at our Jaipur nursery.</p>
             <p><strong>Payment Method:</strong> ' . esc_html($payment_method) . '</p>
-            <p><strong>Delivery Slot:</strong> ' . esc_html($delivery_slot ? $delivery_slot : 'Same-Day Jaipur Delivery') . '</p>
-            <p><strong>Delivery Pincode:</strong> ' . esc_html($pincode) . '</p>
+            ' . (!empty($delivery_slot) ? '<p><strong>Delivery Slot:</strong> ' . esc_html($delivery_slot) . '</p>' : '') . '
+            <p><strong>Delivery Location:</strong> ' . esc_html(implode(', ', array_filter(array($city, $state)))) . ($pincode ? ' (' . esc_html($pincode) . ')' : '') . '</p>
             
             <table style="width:100%;border-collapse:collapse;margin:20px 0;">
                 <thead>
@@ -52,7 +58,12 @@ function gbh_send_order_confirmation_email($order_id)
                 <tbody>' . $items_html . '</tbody>
             </table>
             
-            <div style="text-align:right;font-size:18px;font-weight:bold;color:#2C1A0E;margin-top:16px;">
+            <div style="text-align:right;font-size:14px;color:#4a3525;line-height:1.8;">
+                ' . ($subtotal !== '' ? '<div>Item Subtotal: ₹' . esc_html(number_format(floatval($subtotal), 0)) . '</div>' : '') . '
+                ' . ($discount !== '' && floatval($discount) > 0 ? '<div style="color:#3A6B35;">Discount: −₹' . esc_html(number_format(floatval($discount), 0)) . '</div>' : '') . '
+                ' . ($delivery_fee !== '' ? '<div>Delivery Charge' . ($courier_name ? ' (' . esc_html($courier_name) . ')' : '') . ': ₹' . esc_html(number_format(floatval($delivery_fee), 0)) . '</div>' : '') . '
+            </div>
+            <div style="text-align:right;font-size:18px;font-weight:bold;color:#2C1A0E;margin-top:8px;">
                 Total Amount: ₹' . esc_html($total) . '
             </div>
         </div>
