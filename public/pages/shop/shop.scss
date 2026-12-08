@@ -379,12 +379,18 @@
 }
 
 .gbh-pagination {
+    position: static;
     display: flex;
     justify-content: center;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 40px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+    z-index: auto;
 
     .page-btn {
         min-width: 40px;

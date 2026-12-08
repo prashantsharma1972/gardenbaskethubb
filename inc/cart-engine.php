@@ -734,7 +734,7 @@ function gbh_render_shop_pagination($query, $paged = 1)
     }
 
     ob_start();
-    echo '<nav class="gbh-pagination" aria-label="Shop Pagination">';
+    echo '<div class="gbh-pagination" role="navigation" aria-label="Shop Pagination">';
     if ($paged > 1) {
         echo '<button type="button" class="page-btn page-prev" data-page="' . esc_attr($paged - 1) . '">← Previous</button>';
     }
@@ -752,7 +752,7 @@ function gbh_render_shop_pagination($query, $paged = 1)
     if ($paged < $total_pages) {
         echo '<button type="button" class="page-btn page-next" data-page="' . esc_attr($paged + 1) . '">Next →</button>';
     }
-    echo '</nav>';
+    echo '</div>';
     return ob_get_clean();
 }
 
